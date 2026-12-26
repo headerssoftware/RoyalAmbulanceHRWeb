@@ -1,19 +1,20 @@
 import { db, delay, MOCK_MONTHS } from '../mocks';
 import { calculatePayroll, getPeriod, summarisePayroll } from '../utils/payroll';
-import type { DashboardData, PayrollRecord } from './types';
+import type { DashboardData, Employee, PayrollRecord } from './types';
 
 // TODO(api): `GET /payroll?month=yyyy-mm` and `GET /dashboard?month=yyyy-mm`.
 
+const hasJoinedBy = (e: Employee, month: string) => !e.dateJoined || e.dateJoined <= getPeriod(month).periodEnd;
+
 const compute = (month: string): PayrollRecord[] => {
-  const { periodEnd } = getPeriod(month);
   return db.employees
-    .filter((e) => e.status === 'ACTIVE' && (!e.dateJoined || e.dateJoined <= periodEnd))
+    .filter((e) => e.status === 'ACTIVE' && hasJoinedBy(e, month))
     .map((employee) => calculatePayroll(employee, db.entries, month));
 };
 
 export const payrollService = {
-  months(): string[] {
-    return [...MOCK_MONTHS].reverse();
+  dateRange(): { min: string; max: string } {
+    return { min: getPeriod(MOCK_MONTHS[0]).periodStart, max: getPeriod(MOCK_MONTHS[MOCK_MONTHS.length - 1]).periodEnd };
   },
 
   async getMonthly(month: string): Promise<PayrollRecord[]> {
@@ -24,7 +25,7 @@ export const payrollService = {
     const employee = db.employees.find((e) => e.id === employeeId);
     if (!employee) return delay([]);
     return delay(
-      MOCK_MONTHS.map((month) => calculatePayroll(employee, db.entries, month)).reverse(),
+      MOCK_MONTHS.filter((month) => hasJoinedBy(employee, month)).map((month) => calculatePayroll(employee, db.entries, month)).reverse(),
     );
   },
 
@@ -34,22 +35,11 @@ export const payrollService = {
     const previous = idx > 0 ? summarisePayroll(MOCK_MONTHS[idx - 1], compute(MOCK_MONTHS[idx - 1])) : null;
     const trendMonths = MOCK_MONTHS.slice(Math.max(0, idx - 5), idx + 1);
 
-    const groups = new Map<string, { headcount: number; gross: number }>();
-    for (const r of records) {
-      const g = groups.get(r.designation) ?? { headcount: 0, gross: 0 };
-      g.headcount += 1;
-      g.gross += r.grossPay;
-      groups.set(r.designation, g);
-    }
-
     return delay({
       month,
       summary: summarisePayroll(month, records),
       previous,
       trend: trendMonths.map((m) => summarisePayroll(m, compute(m))),
-      byDesignation: [...groups.entries()]
-        .map(([designation, g]) => ({ designation, ...g }))
-        .sort((a, b) => b.headcount - a.headcount),
       topOvertime: [...records].sort((a, b) => b.totalOtPay - a.totalOtPay).slice(0, 5),
       recentEntries: db.entries.slice(0, 6),
       activeEmployees: db.employees.filter((e) => e.status === 'ACTIVE').length,

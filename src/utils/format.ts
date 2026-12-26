@@ -34,6 +34,12 @@ export const formatDate = (iso: string | null | undefined): string => {
   });
 };
 
+/** "18:30" -> "06:30 PM" */
+export const formatTime = (time: string): string => {
+  const [h, m] = time.split(':').map(Number);
+  return `${String(h % 12 || 12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+};
+
 export const formatDateTime = (iso: string): string =>
   new Date(iso).toLocaleString('en-GB', {
     day: '2-digit',

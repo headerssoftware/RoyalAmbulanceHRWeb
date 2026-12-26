@@ -16,7 +16,7 @@ export function AppLayout() {
   if (!user) return <Navigate to={paths.login} replace state={{ from: location.pathname }} />;
 
   return (
-    <div className="min-h-screen" style={{ '--sidebar-w': sidebarCollapsed ? '76px' : '260px' } as CSSProperties}>
+    <div className="min-h-screen" style={{ '--sidebar-w': sidebarCollapsed ? '68px' : '232px' } as CSSProperties}>
       <aside className="no-print fixed inset-y-0 left-0 z-40 hidden w-[var(--sidebar-w)] transition-[width] duration-200 lg:block">
         <Sidebar collapsed={sidebarCollapsed} onToggle={toggleSidebar} />
       </aside>
@@ -34,7 +34,7 @@ export function AppLayout() {
 
       <div className="transition-[padding] duration-200 lg:pl-[var(--sidebar-w)]">
         <Header onOpenMenu={() => setMenuOpen(true)} />
-        <main key={location.pathname} className="page-enter mx-auto w-full max-w-[1600px] p-3 sm:p-5 md:p-6">
+        <main key={location.pathname} className="page-enter mx-auto w-full max-w-[1600px] p-3 sm:p-4 md:p-5">
           <Outlet />
         </main>
       </div>

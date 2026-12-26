@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@mantine/core';
-import { Card, Icon, MonthSelect, StatCard } from '../../components/common';
-import { useDashboard, usePayrollMonths } from '../../hooks';
+import { Card, DateField, Icon, StatCard } from '../../components/common';
+import { useDashboard, usePayrollDateRange } from '../../hooks';
 import { paths } from '../../routes/paths';
-import { DEFAULT_PAYROLL_MONTH } from '../../utils/constants';
+import { DEFAULT_PAYROLL_DATE } from '../../utils/constants';
 import { formatCurrency, formatNumber } from '../../utils/format';
-import { DesignationBreakdown } from './components/DesignationBreakdown';
 import { PayrollTrendChart } from './components/PayrollTrendChart';
 import { RecentActivity } from './components/RecentActivity';
 import { TopOvertime } from './components/TopOvertime';
@@ -14,19 +13,17 @@ import { TopOvertime } from './components/TopOvertime';
 const pct = (cur: number, prev?: number) => (prev ? ((cur - prev) / prev) * 100 : null);
 
 export default function DashboardPage() {
-  const [month, setMonth] = useState(DEFAULT_PAYROLL_MONTH);
-  const months = usePayrollMonths();
-  const { data, isLoading } = useDashboard(month);
+  // Payroll is monthly: any date shows the figures of its month
+  const [date, setDate] = useState(DEFAULT_PAYROLL_DATE);
+  const range = usePayrollDateRange();
+  const { data, isLoading } = useDashboard(date.slice(0, 7));
   const s = data?.summary;
   const p = data?.previous ?? undefined;
 
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
-        <MonthSelect value={month} onChange={setMonth} months={months} className="w-48" />
-        <Button component={Link} to={`${paths.entries}?new=1`} leftSection={<Icon name="plus" size={16} />}>
-          Add entry
-        </Button>
+        <DateField value={date} onChange={setDate} {...range} className="w-full sm:w-44" />
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -36,17 +33,9 @@ export default function DashboardPage() {
         <StatCard label="Employer CPF" icon="shield" tone="blue" loading={isLoading} value={formatCurrency(s?.employerCpf)} hint={`${formatCurrency(s?.employeeCpf)} employee share`} />
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <Card className="xl:col-span-2" title="Payroll trend">
-          {isLoading || !data ? <div className="h-64 animate-pulse rounded-xl bg-slate-100" /> : <PayrollTrendChart data={data.trend} />}
-        </Card>
-        <Card
-          title="Workforce"
-          actions={<Button component={Link} to={paths.employees} variant="subtle" size="compact-sm" rightSection={<Icon name="chevronRight" size={14} />}>View</Button>}
-        >
-          {isLoading || !data ? <div className="h-48 animate-pulse rounded-xl bg-slate-100" /> : <DesignationBreakdown data={data.byDesignation} />}
-        </Card>
-      </div>
+      <Card className="mt-4" title="Payroll trend">
+        {isLoading || !data ? <div className="h-64 animate-pulse rounded-xl bg-slate-100" /> : <PayrollTrendChart data={data.trend} />}
+      </Card>
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card title="Top overtime earners">

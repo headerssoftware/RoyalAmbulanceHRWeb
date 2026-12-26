@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
 import { Button, Drawer, NativeSelect, NumberInput, Switch, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
+import { DateField } from '../../../../components/common';
 import { useSaveEmployee } from '../../../../hooks';
 import type { Employee, EmployeeInput } from '../../../../services';
 import { formatCurrency } from '../../../../utils/format';
-import { getHourlyOtRate, getDailyRate, getRestDayPay } from '../../../../utils/payroll';
+import { getHourlyOtRate, getDailyRate, getOffDayPay, getRestDayPay } from '../../../../utils/payroll';
 import { getRules } from '../../../../utils/payrollRules';
 import { DesignationField } from './DesignationField';
 
@@ -20,19 +21,19 @@ type FormValues = {
   driving: number | string;
   data: number | string;
   misc: number | string;
-  mbmf: number | string;
+  mbmfApplicable: boolean;
   cpfApplicable: boolean;
   status: 'ACTIVE' | 'INACTIVE';
 };
 
 const empty: FormValues = {
   staffId: '', name: '', dob: '', designation: '', dateJoined: '', basicPay: '',
-  transport: 0, emt: 0, driving: 0, data: 0, misc: 0, mbmf: 0, cpfApplicable: true, status: 'ACTIVE',
+  transport: 0, emt: 0, driving: 0, data: 0, misc: 0, mbmfApplicable: false, cpfApplicable: true, status: 'ACTIVE',
 };
 
 const toValues = (e: Employee): FormValues => ({
   staffId: e.staffId, name: e.name, dob: e.dob ?? '', designation: e.designation, dateJoined: e.dateJoined ?? '',
-  basicPay: e.basicPay, ...e.allowances, mbmf: e.mbmf, cpfApplicable: e.cpfApplicable, status: e.status,
+  basicPay: e.basicPay, ...e.allowances, mbmfApplicable: e.mbmfApplicable, cpfApplicable: e.cpfApplicable, status: e.status,
 });
 
 interface Props {
@@ -78,7 +79,7 @@ export function EmployeeFormDrawer({ opened, employee, existing, onClose }: Prop
       dateJoined: v.dateJoined || null,
       basicPay: Number(v.basicPay),
       allowances: { transport: Number(v.transport) || 0, emt: Number(v.emt) || 0, driving: Number(v.driving) || 0, data: Number(v.data) || 0, misc: Number(v.misc) || 0 },
-      mbmf: Number(v.mbmf) || 0,
+      mbmfApplicable: v.mbmfApplicable,
       cpfApplicable: v.cpfApplicable,
       status: v.status,
     };
@@ -96,8 +97,8 @@ export function EmployeeFormDrawer({ opened, employee, existing, onClose }: Prop
           <h3 className="col-span-full m-0 text-xs font-semibold uppercase tracking-wide text-slate-500">Personal</h3>
           <TextInput label="Staff ID (NRIC / FIN)" withAsterisk placeholder="S1234567A" {...form.getInputProps('staffId')} />
           <TextInput label="Full name" withAsterisk {...form.getInputProps('name')} />
-          <TextInput label="Date of birth" type="date" {...form.getInputProps('dob')} />
-          <TextInput label="Date joined" type="date" {...form.getInputProps('dateJoined')} />
+          <DateField label="Date of birth" clearable defaultLevel="decade" {...form.getInputProps('dob')} />
+          <DateField label="Date joined" clearable {...form.getInputProps('dateJoined')} />
           <DesignationField
             className="sm:col-span-2"
             value={form.values.designation}
@@ -114,11 +115,11 @@ export function EmployeeFormDrawer({ opened, employee, existing, onClose }: Prop
           {money('driving', 'Driving allowance')}
           {money('data', 'Data allowance')}
           {money('misc', 'Misc. allowance')}
-          {money('mbmf', 'MBMF deduction')}
-          <div className="col-span-full grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 text-sm sm:grid-cols-4">
+          <div className="col-span-full grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 text-sm sm:grid-cols-5">
             {[
               ['OT rate / hr', getHourlyOtRate(basic)],
               ['Day rate', getDailyRate(basic)],
+              ['Off day', getOffDayPay(basic)],
               ['Half rest day', getRestDayPay(basic, false)],
               ['Full rest day', getRestDayPay(basic, true)],
             ].map(([k, v]) => (
@@ -131,17 +132,17 @@ export function EmployeeFormDrawer({ opened, employee, existing, onClose }: Prop
         </section>
 
         <section className="flex flex-col gap-4">
-          <h3 className="m-0 text-xs font-semibold uppercase tracking-wide text-slate-500">Status &amp; CPF</h3>
+          <h3 className="m-0 text-xs font-semibold uppercase tracking-wide text-slate-500">Status, CPF &amp; MBMF</h3>
           <NativeSelect label="Employment status" data={[{ value: 'ACTIVE', label: 'Active' }, { value: 'INACTIVE', label: 'Inactive' }]} {...form.getInputProps('status')} />
           <Switch
             label="CPF applicable"
             description={`Employee ${getRules().employeeCpfPercent}% · Employer ${getRules().employerCpfPercent}% — for Singapore citizens / PR`}
             {...form.getInputProps('cpfApplicable', { type: 'checkbox' })}
-            onChange={(e) => {
-              const on = e.currentTarget.checked;
-              form.setFieldValue('cpfApplicable', on);
-              if (!form.isTouched('mbmf')) form.setFieldValue('mbmf', on ? getRules().defaultMbmf : 0);
-            }}
+          />
+          <Switch
+            label="MBMF applicable"
+            description="The monthly amount follows the MBMF wage bands"
+            {...form.getInputProps('mbmfApplicable', { type: 'checkbox' })}
           />
         </section>
 

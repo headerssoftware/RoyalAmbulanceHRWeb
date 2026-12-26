@@ -4,9 +4,9 @@ import { Button, PasswordInput, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { Icon } from '../../components/common';
 import logo from '../../assets/company_logo.webp';
-import { SamplePayslip } from './components/SamplePayslip';
+import { LoginShowcase } from './components/LoginShowcase';
 import { useAuth } from '../../hooks';
-import { paths } from '../../routes/paths';
+import { homeFor } from '../../routes/paths';
 
 const year = new Date().getFullYear();
 
@@ -17,22 +17,22 @@ export default function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const form = useForm({
-    initialValues: { email: 'hr@royalambulance.sg', password: '' },
+    initialValues: { username: '', password: '' },
     validate: {
-      email: (v) => (/^\S+@\S+\.\S+$/.test(v) ? null : 'Enter a valid email address'),
+      username: (v) => (v.trim() ? null : 'Enter your username'),
       password: (v) => (v.length >= 4 ? null : 'Password must be at least 4 characters'),
     },
   });
 
-  if (user) return <Navigate to={paths.dashboard} replace />;
+  if (user) return <Navigate to={homeFor(user.role)} replace />;
 
-  const submit = form.onSubmit(async ({ email, password }) => {
+  const submit = form.onSubmit(async ({ username, password }) => {
     setSubmitting(true);
     setError(null);
-    const ok = await login(email, password);
+    const signedIn = await login(username, password);
     setSubmitting(false);
-    if (ok) navigate(paths.dashboard, { replace: true });
-    else setError('Invalid credentials. Please try again.');
+    if (signedIn) navigate(homeFor(signedIn.role), { replace: true });
+    else setError('Incorrect username or password.');
   });
 
   return (
@@ -45,11 +45,13 @@ export default function LoginPage() {
           <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
             <TextInput
               size="md"
-              label="Email"
-              type="email"
+              label="Username"
+              placeholder="Enter your username"
+              autoCapitalize="none"
+              spellCheck={false}
               autoComplete="username"
-              leftSection={<Icon name="mail" size={16} />}
-              {...form.getInputProps('email')}
+              leftSection={<Icon name="users" size={16} />}
+              {...form.getInputProps('username')}
             />
             <PasswordInput
               size="md"
@@ -68,19 +70,12 @@ export default function LoginPage() {
               Sign in
             </Button>
           </form>
-          <p className="mt-6 text-center text-xs text-slate-400">Demo mode: any email and a 4+ character password.</p>
+          <p className="mt-6 text-center text-xs text-slate-500">Demo: “admin” or a staff ID, any 4+ character password.</p>
         </div>
-        <p className="text-center text-xs text-slate-400">© {year} Royal Ambulance</p>
+        <p className="text-center text-xs text-slate-500">© {year} Royal Ambulance</p>
       </section>
 
-      <section className="hidden items-center justify-center border-l border-slate-200 bg-[#f6f4f2] p-10 lg:flex">
-        <div className="page-enter w-full max-w-md">
-          <h2 className="text-3xl leading-tight tracking-tight text-slate-900 xl:text-4xl">
-            Monthly payroll, <span className="text-slate-400">worked out from every shift.</span>
-          </h2>
-          <SamplePayslip />
-        </div>
-      </section>
+      <LoginShowcase />
     </div>
   );
 }

@@ -22,7 +22,8 @@ export const entryService = {
     const search = filters.search?.trim().toLowerCase();
     const result = db.entries.filter((entry) => {
       if (filters.type && filters.type !== 'ALL' && entry.type !== filters.type) return false;
-      if (filters.month && !entry.date.startsWith(filters.month)) return false;
+      if (filters.employeeId !== undefined && entry.employeeId !== filters.employeeId) return false;
+      if (filters.date && entry.date !== filters.date) return false;
       if (
         search &&
         !entry.staffName.toLowerCase().includes(search) &&
@@ -43,6 +44,7 @@ export const entryService = {
       staffId: employee.staffId,
       staffName: employee.name,
       date: row.date,
+      time: row.time,
       category: row.category,
       hours: row.hours,
       remarks: input.remarks,

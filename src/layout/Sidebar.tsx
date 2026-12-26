@@ -3,10 +3,11 @@ import { Collapse, Menu, Tooltip } from '@mantine/core';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import logo from '../assets/company_logo.webp';
 import { Icon } from '../components/common';
-import { paths } from '../routes/paths';
-import { navItems, type NavItem } from './navConfig';
+import { useAuth } from '../hooks';
+import { homeFor } from '../routes/paths';
+import { navFor, type NavItem } from './navConfig';
 
-const linkBase = 'relative flex h-11 items-center gap-3 rounded-md px-3.5 text-sm font-medium transition-colors duration-150';
+const linkBase = 'relative flex h-10 items-center gap-3 rounded-md px-3.5 text-sm font-medium transition-colors duration-150';
 const idle = 'text-slate-500 hover:bg-slate-50 hover:text-slate-900';
 const active =
   'bg-rose-50 text-[#c8102e] before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-[#c8102e]';
@@ -110,10 +111,12 @@ interface SidebarProps {
 }
 
 export function Sidebar({ collapsed = false, onToggle, onNavigate }: SidebarProps) {
+  const role = useAuth((s) => s.user?.role ?? 'staff');
+
   return (
     <div className="relative flex h-full flex-col border-r border-slate-200 bg-white">
       <div className={`flex h-[var(--header-h)] shrink-0 items-center border-b border-slate-200 ${collapsed ? 'justify-center' : 'px-6'}`}>
-        <Link to={paths.dashboard} onClick={onNavigate} aria-label="Royal Ambulance, go to dashboard">
+        <Link to={homeFor(role)} onClick={onNavigate} aria-label="Royal Ambulance, go to home page">
           <img
             src={logo}
             alt=""
@@ -138,7 +141,7 @@ export function Sidebar({ collapsed = false, onToggle, onNavigate }: SidebarProp
       )}
 
       <nav aria-label="Main" className={`thin-scroll flex flex-1 flex-col gap-1.5 overflow-y-auto py-5 ${collapsed ? 'px-3' : 'px-4'}`}>
-        {navItems.map((item) => (
+        {navFor(role).map((item) => (
           <Item key={item.label} item={item} collapsed={collapsed} onNavigate={onNavigate} />
         ))}
       </nav>

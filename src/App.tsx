@@ -7,6 +7,7 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false, retry: 1 } },
 });
 
+
 function App() {
   return (
     <MantineProvider theme={theme} defaultColorScheme="light">

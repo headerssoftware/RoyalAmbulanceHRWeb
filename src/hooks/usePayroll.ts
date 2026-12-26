@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { payrollService } from '../services';
 
-export const usePayrollMonths = () => payrollService.months();
+/** First and last dates that have payroll data. */
+export const usePayrollDateRange = () => payrollService.dateRange();
 
 export const usePayroll = (month: string) =>
   useQuery({ queryKey: ['payroll', month], queryFn: () => payrollService.getMonthly(month) });

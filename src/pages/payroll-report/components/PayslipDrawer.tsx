@@ -15,7 +15,7 @@ const Line = ({ label, value, sub, negative, strong }: { label: string; value: n
   </div>
 );
 
-export function PayslipDrawer({ record, onClose, onSelectMonth }: { record: PayrollRecord | null; onClose: () => void; onSelectMonth?: (r: PayrollRecord) => void }) {
+export function PayslipDrawer({ record, onClose, onSelectMonth }: { record: PayrollRecord | null; onClose: () => void; /** Omit to hide the previous months list */ onSelectMonth?: (r: PayrollRecord) => void }) {
   const history = useStaffHistory(record?.employeeId ?? null);
   const [busy, setBusy] = useState(false);
   const r = record;
@@ -73,7 +73,7 @@ export function PayslipDrawer({ record, onClose, onSelectMonth }: { record: Payr
           </div>
           <p className="m-0 text-xs text-slate-500">Employer CPF contribution ({getRules().employerCpfPercent}%): <b>{formatCurrency(r.employerCpf)}</b></p>
 
-          <section>
+          {onSelectMonth && <section>
             <h3 className="m-0 mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Previous months</h3>
             {history.isLoading ? (
               <Skeleton height={120} />
@@ -83,7 +83,7 @@ export function PayslipDrawer({ record, onClose, onSelectMonth }: { record: Payr
                   <li key={h.month}>
                     <button
                       type="button"
-                      onClick={() => onSelectMonth?.(h)}
+                      onClick={() => onSelectMonth(h)}
                       className={`flex w-full items-center justify-between px-4 py-2.5 text-sm hover:bg-slate-50 ${h.month === r.month ? 'bg-rose-50/60 font-semibold' : ''}`}
                     >
                       <span>{formatMonth(h.month)}</span>
@@ -93,7 +93,7 @@ export function PayslipDrawer({ record, onClose, onSelectMonth }: { record: Payr
                 ))}
               </ul>
             )}
-          </section>
+          </section>}
         </div>
       )}
     </Drawer>

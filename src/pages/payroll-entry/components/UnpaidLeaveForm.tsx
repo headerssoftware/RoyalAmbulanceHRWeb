@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { ActionIcon, Button, NativeSelect, Textarea, TextInput } from '@mantine/core';
+import { ActionIcon, Button, Textarea, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
-import { Icon } from '../../../components/common';
+import { DateField, Icon } from '../../../components/common';
 import { useCreateUnpaidLeave, useEmployees, useUpdateEntry } from '../../../hooks';
 import type { Employee, UnpaidLeaveEntry } from '../../../services';
 import { formatCurrency, toISODate } from '../../../utils/format';
@@ -11,10 +11,9 @@ import { StaffPickerFields } from './StaffPickerFields';
 interface Row {
   key: string;
   date: string;
-  days: string;
 }
 
-const newRow = (): Row => ({ key: Math.random().toString(36).slice(2), date: toISODate(new Date()), days: '1' });
+const newRow = (): Row => ({ key: Math.random().toString(36).slice(2), date: toISODate(new Date()) });
 
 const isSunday = (iso: string) => {
   const [y, m, d] = iso.split('-').map(Number);
@@ -38,7 +37,7 @@ export function UnpaidLeaveForm({ entry, onDone }: Props) {
 
   const form = useForm({
     initialValues: {
-      rows: [entry ? { key: entry.id, date: entry.date, days: String(entry.days) } : newRow()],
+      rows: [entry ? { key: entry.id, date: entry.date } : newRow()],
       remarks: entry?.remarks ?? '',
     },
     validate: {
@@ -50,8 +49,7 @@ export function UnpaidLeaveForm({ entry, onDone }: Props) {
 
   const deductionFor = (row: Row) => {
     if (!employee || !row.date) return 0;
-    const perDay = (employee.basicPay + sumAllowances(employee.allowances)) / countPayableDays(row.date.slice(0, 7));
-    return perDay * Number(row.days);
+    return (employee.basicPay + sumAllowances(employee.allowances)) / countPayableDays(row.date.slice(0, 7));
   };
   const total = form.values.rows.reduce((s, r) => s + deductionFor(r), 0);
 
@@ -75,7 +73,7 @@ export function UnpaidLeaveForm({ entry, onDone }: Props) {
             type: 'UNPAID_LEAVE',
             employeeId: employee.id,
             date: row.date,
-            days: Number(row.days),
+            days: 1,
             remarks: values.remarks || undefined,
           },
         },
@@ -87,7 +85,7 @@ export function UnpaidLeaveForm({ entry, onDone }: Props) {
       {
         employeeId: employee.id,
         remarks: values.remarks || undefined,
-        rows: values.rows.map((r) => ({ date: r.date, days: Number(r.days) })),
+        rows: values.rows.map((r) => ({ date: r.date, days: 1 })),
       },
       {
         onSuccess: () => {
@@ -125,18 +123,10 @@ export function UnpaidLeaveForm({ entry, onDone }: Props) {
               key={row.key}
               className="grid grid-cols-2 items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3 md:grid-cols-[1.4fr_1fr_1fr_auto]"
             >
-              <TextInput label={i === 0 ? 'Date' : undefined} aria-label="Date" type="date" {...form.getInputProps(`rows.${i}.date`)} />
-              <NativeSelect
-                label={i === 0 ? 'Leave taken' : undefined}
-                aria-label="Leave taken"
-                data={[
-                  { value: '1', label: 'Full day' },
-                  { value: '0.5', label: 'Half day' },
-                ]}
-                {...form.getInputProps(`rows.${i}.days`)}
-              />
+              <DateField label={i === 0 ? 'Date' : undefined} {...form.getInputProps(`rows.${i}.date`)} />
+              <TextInput label={i === 0 ? 'Leave taken' : undefined} aria-label="Leave taken" value="Full day" readOnly tabIndex={-1} variant="filled" />
               <div className="flex flex-col justify-end">
-                {i === 0 && <span className="mb-1 hidden text-sm font-medium md:block">Deduction</span>}
+                {i === 0 && <span className="hidden text-sm leading-[1.55] font-medium md:block">Deduction</span>}
                 <span className="tabular flex h-9 items-center text-sm font-semibold text-rose-700">
                   {employee ? `− ${formatCurrency(deductionFor(row))}` : '—'}
                 </span>

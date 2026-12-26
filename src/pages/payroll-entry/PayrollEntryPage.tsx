@@ -4,28 +4,24 @@ import { ActionIcon, Button, Select, Tooltip } from '@mantine/core';
 import {
   ConfirmModal,
   DataTable,
+  DateField,
   Icon,
-  MonthSelect,
   StaffCell,
   StatusBadge,
   TableToolbar,
   type AppColumnDef,
 } from '../../components/common';
-import { useDeleteEntry, useEntries, usePayrollMonths } from '../../hooks';
+import { useDeleteEntry, useEntries, usePayrollDateRange } from '../../hooks';
 import type { EntryType, PayrollEntry } from '../../services';
+import { describeEntry, entryDateTime, entryQuantity, entrySortKey } from '../../utils/entries';
 import type { ExportColumn } from '../../utils/export';
-import { formatDate, formatMonth } from '../../utils/format';
-import { OT_CATEGORY_LABEL } from '../../utils/payroll';
+import { formatDate } from '../../utils/format';
 import { EntryDrawer } from './components/EntryDrawer';
-
-const describe = (e: PayrollEntry) => (e.type === 'OVERTIME' ? OT_CATEGORY_LABEL[e.category] : 'Unpaid leave');
-const quantity = (e: PayrollEntry) =>
-  e.type === 'OVERTIME' ? `${e.hours} hrs` : `${e.days} ${e.days === 1 ? 'day' : 'days'}`;
 
 const badge = (e: PayrollEntry) => (
   <StatusBadge
     dot
-    label={describe(e)}
+    label={describeEntry(e)}
     variant={e.type === 'UNPAID_LEAVE' ? 'warning' : e.category === 'NORMAL' ? 'info' : e.category === 'PUBLIC_HOLIDAY' ? 'violet' : 'danger'}
   />
 );
@@ -33,26 +29,26 @@ const badge = (e: PayrollEntry) => (
 const exportColumns: ExportColumn<PayrollEntry>[] = [
   { header: 'Staff Name', value: (e) => e.staffName },
   { header: 'Staff ID', value: (e) => e.staffId },
-  { header: 'Type', value: describe },
-  { header: 'Date', value: (e) => formatDate(e.date) },
-  { header: 'Hours / Days', value: quantity },
+  { header: 'Type', value: describeEntry },
+  { header: 'Date & Time', value: entryDateTime },
+  { header: 'Hours / Days', value: entryQuantity },
   { header: 'Remarks', value: (e) => e.remarks ?? '' },
 ];
 
 export default function PayrollEntryPage() {
-  const months = usePayrollMonths();
+  const range = usePayrollDateRange();
   const [params, setParams] = useSearchParams();
   const [type, setType] = useState<EntryType | 'ALL'>('ALL');
-  const [month, setMonth] = useState('ALL');
+  const [date, setDate] = useState('');
   const [search, setSearch] = useState('');
   const [target, setTarget] = useState<PayrollEntry | null>(null);
   const del = useDeleteEntry();
   // The entry is kept while the drawer closes so its content doesn't flip mid-animation
   const [editing, setEditing] = useState<PayrollEntry | null>(null);
   const [editOpen, setEditOpen] = useState(false);
-  const { data = [], isLoading } = useEntries({ type, month: month === 'ALL' ? undefined : month, search });
+  const { data = [], isLoading } = useEntries({ type, date: date || undefined, search });
 
-  // "?new=1" opens the form, so other pages can link straight to it
+  // "?new=1" opens the form, so it can be linked to directly
   const adding = params.get('new') === '1';
   const setAdding = (open: boolean) => setParams(open ? { new: '1' } : {}, { replace: true });
 
@@ -73,13 +69,13 @@ export default function PayrollEntryPage() {
     () => [
       { id: 'name', header: 'Staff Name', accessorFn: (e) => e.staffName },
       { id: 'staffId', header: 'Staff ID', accessorFn: (e) => e.staffId },
-      { id: 'type', header: 'Type', accessorFn: describe, cell: ({ row }) => badge(row.original) },
-      { id: 'date', header: 'Date', accessorFn: (e) => e.date, cell: ({ row }) => formatDate(row.original.date) },
+      { id: 'type', header: 'Type', accessorFn: describeEntry },
+      { id: 'date', header: 'Date & Time', accessorFn: entrySortKey, cell: ({ row }) => entryDateTime(row.original) },
       {
         id: 'qty',
         header: 'Hours / Days',
         accessorFn: (e) => (e.type === 'OVERTIME' ? e.hours : e.days),
-        cell: ({ row }) => quantity(row.original),
+        cell: ({ row }) => entryQuantity(row.original),
       },
       {
         id: 'remarks',
@@ -96,13 +92,13 @@ export default function PayrollEntryPage() {
         cell: ({ row }) => (
           <div className="flex justify-center gap-1">
             <Tooltip label="Edit">
-              <ActionIcon variant="subtle" color="gray" aria-label="Edit entry" onClick={() => openEdit(row.original)}>
-                <Icon name="edit" size={17} />
+              <ActionIcon size="sm" variant="subtle" color="gray" aria-label="Edit entry" onClick={() => openEdit(row.original)}>
+                <Icon name="edit" size={15} />
               </ActionIcon>
             </Tooltip>
             <Tooltip label="Delete">
-              <ActionIcon variant="subtle" color="red" aria-label="Delete entry" onClick={() => setTarget(row.original)}>
-                <Icon name="trash" size={17} />
+              <ActionIcon size="sm" variant="subtle" color="red" aria-label="Delete entry" onClick={() => setTarget(row.original)}>
+                <Icon name="trash" size={15} />
               </ActionIcon>
             </Tooltip>
           </div>
@@ -120,16 +116,16 @@ export default function PayrollEntryPage() {
         exportColumns={exportColumns}
         exportRows={data}
         chips={[
-          ...(month === 'ALL' ? [] : [{ label: formatMonth(month), onClear: () => setMonth('ALL') }]),
+          ...(date ? [{ label: formatDate(date), onClear: () => setDate('') }] : []),
           ...(type === 'ALL' ? [] : [{ label: type === 'OVERTIME' ? 'Overtime' : 'Unpaid leave', onClear: () => setType('ALL') }]),
         ]}
         onResetFilters={() => {
-          setMonth('ALL');
+          setDate('');
           setType('ALL');
         }}
         filters={
           <>
-            <MonthSelect label="Month" value={month} onChange={setMonth} months={months} allowAll withinPortal={false} />
+            <DateField label="Date" value={date} onChange={setDate} {...range} clearable withinPortal={false} />
             <Select
               label="Type"
               allowDeselect={false}
@@ -163,8 +159,8 @@ export default function PayrollEntryPage() {
               <StaffCell name={e.staffName} staffId={e.staffId} />
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                 {badge(e)}
-                <span>{formatDate(e.date)}</span>
-                <span className="font-semibold text-slate-800">{quantity(e)}</span>
+                <span>{entryDateTime(e)}</span>
+                <span className="font-semibold text-slate-800">{entryQuantity(e)}</span>
               </div>
             </div>
             <div className="flex shrink-0 gap-1">
@@ -182,7 +178,7 @@ export default function PayrollEntryPage() {
       <ConfirmModal
         opened={!!target}
         title="Delete this entry?"
-        message={target ? `${describe(target)} for ${target.staffName} on ${formatDate(target.date)} will be removed and payroll recalculated.` : ''}
+        message={target ? `${describeEntry(target)} for ${target.staffName} on ${entryDateTime(target)} will be removed and payroll recalculated.` : ''}
         loading={del.isPending}
         onClose={() => setTarget(null)}
         onConfirm={() => target && del.mutate(target.id, { onSettled: () => setTarget(null) })}

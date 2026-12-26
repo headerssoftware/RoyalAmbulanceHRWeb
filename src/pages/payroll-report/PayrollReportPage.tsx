@@ -2,17 +2,17 @@ import { useMemo, useState } from 'react';
 import { ActionIcon, Button, Tooltip } from '@mantine/core';
 import {
   DataTable,
+  DateField,
   Icon,
-  MonthSelect,
   StaffCell,
   StatCard,
   TableToolbar,
   type AppColumnDef,
 } from '../../components/common';
-import { usePayroll, usePayrollMonths, toast } from '../../hooks';
+import { usePayroll, usePayrollDateRange, toast } from '../../hooks';
 import type { PayrollRecord } from '../../services';
 import type { ExportColumn } from '../../utils/export';
-import { DEFAULT_PAYROLL_MONTH } from '../../utils/constants';
+import { DEFAULT_PAYROLL_DATE } from '../../utils/constants';
 import { formatCurrency, formatMonth, formatNumber } from '../../utils/format';
 import { summarisePayroll } from '../../utils/payroll';
 import { downloadMonthlyReport, downloadPayslip } from './components/downloadPayslip';
@@ -33,8 +33,10 @@ const exportColumns: ExportColumn<PayrollRecord>[] = [
 ];
 
 export default function PayrollReportPage() {
-  const months = usePayrollMonths();
-  const [month, setMonth] = useState(DEFAULT_PAYROLL_MONTH);
+  const range = usePayrollDateRange();
+  // Payroll is monthly: any date shows the payroll of its month
+  const [date, setDate] = useState(DEFAULT_PAYROLL_DATE);
+  const month = date.slice(0, 7);
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<PayrollRecord | null>(null);
   const [generating, setGenerating] = useState(false);
@@ -89,12 +91,12 @@ export default function PayrollReportPage() {
         cell: ({ row }) => (
           <div className="flex justify-center gap-1" onClick={(e) => e.stopPropagation()}>
             <Tooltip label="View payslip">
-              <ActionIcon variant="subtle" color="gray" aria-label="View payslip" onClick={() => setSelected(row.original)}>
+              <ActionIcon size="sm" variant="subtle" color="gray" aria-label="View payslip" onClick={() => setSelected(row.original)}>
                 <Icon name="eye" size={16} />
               </ActionIcon>
             </Tooltip>
             <Tooltip label="Download PDF">
-              <ActionIcon variant="subtle" color="brand" aria-label="Download payslip PDF" onClick={() => downloadPayslip(row.original)}>
+              <ActionIcon size="sm" variant="subtle" color="brand" aria-label="Download payslip PDF" onClick={() => downloadPayslip(row.original)}>
                 <Icon name="download" size={16} />
               </ActionIcon>
             </Tooltip>
@@ -122,8 +124,8 @@ export default function PayrollReportPage() {
           exportRows={rows}
           onPdf={generate}
           chips={[{ label: formatMonth(month) }]}
-          onResetFilters={() => setMonth(DEFAULT_PAYROLL_MONTH)}
-          filters={<MonthSelect label="Month" value={month} onChange={setMonth} months={months} withinPortal={false} />}
+          onResetFilters={() => setDate(DEFAULT_PAYROLL_DATE)}
+          filters={<DateField label="Date" value={date} onChange={setDate} {...range} withinPortal={false} />}
           action={
             <Button onClick={generate} loading={generating} disabled={isLoading || data.length === 0} leftSection={<Icon name="download" size={16} />}>
               Monthly Report

@@ -3,6 +3,16 @@
  * When the backend API is ready these should mirror the API contract.
  */
 
+export type Role = 'admin' | 'staff';
+
+export interface AuthUser {
+  role: Role;
+  name: string;
+  username: string;
+  /** Set for staff, null for HR */
+  employeeId: number | null;
+}
+
 export type EmployeeStatus = 'ACTIVE' | 'INACTIVE';
 
 export interface Allowances {
@@ -23,8 +33,8 @@ export interface Employee {
   dateJoined: string | null;
   basicPay: number;
   allowances: Allowances;
-  /** Medical benevolent fund deduction */
-  mbmf: number;
+  /** Whether MBMF is deducted. The amount comes from the MBMF wage bands. */
+  mbmfApplicable: boolean;
   /** Whether CPF contributions apply (Singapore citizens / PR) */
   cpfApplicable: boolean;
   status: EmployeeStatus;
@@ -55,12 +65,14 @@ interface EntryBase {
 export interface OvertimeEntry extends EntryBase {
   type: 'OVERTIME';
   category: OvertimeCategory;
+  /** Start time, HH:mm (24-hour) */
+  time: string;
   hours: number;
 }
 
 export interface UnpaidLeaveEntry extends EntryBase {
   type: 'UNPAID_LEAVE';
-  /** 1 = full day, 0.5 = half day */
+  /** Whole days of leave */
   days: number;
 }
 
@@ -68,7 +80,7 @@ export type PayrollEntry = OvertimeEntry | UnpaidLeaveEntry;
 
 export interface OvertimeEntryInput {
   employeeId: number;
-  rows: { date: string; category: OvertimeCategory; hours: number }[];
+  rows: { date: string; time: string; category: OvertimeCategory; hours: number }[];
   remarks?: string;
 }
 
@@ -79,14 +91,16 @@ export interface UnpaidLeaveEntryInput {
 }
 
 export type EntryUpdateInput = { employeeId: number; date: string; remarks?: string } & (
-  | { type: 'OVERTIME'; category: OvertimeCategory; hours: number }
+  | { type: 'OVERTIME'; category: OvertimeCategory; time: string; hours: number }
   | { type: 'UNPAID_LEAVE'; days: number }
 );
 
 export interface EntryFilters {
   type?: EntryType | 'ALL';
-  /** yyyy-mm */
-  month?: string;
+  /** Limits the list to one staff member */
+  employeeId?: number;
+  /** yyyy-mm-dd */
+  date?: string;
   search?: string;
 }
 
@@ -152,7 +166,6 @@ export interface DashboardData {
   summary: PayrollSummary;
   previous: PayrollSummary | null;
   trend: PayrollSummary[];
-  byDesignation: { designation: string; headcount: number; gross: number }[];
   topOvertime: PayrollRecord[];
   recentEntries: PayrollEntry[];
   activeEmployees: number;

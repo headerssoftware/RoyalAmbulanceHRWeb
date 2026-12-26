@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { toast } from '../../../../hooks';
 import { DEFAULT_PAYROLL_RULES, usePayrollRules, type PayrollRules } from '../../../../utils/payrollRules';
 
-type Key = keyof PayrollRules;
+type Key = Exclude<keyof PayrollRules, 'mbmfBands'>;
 type FormValues = Record<Key, number | string>;
 
 interface Field {
@@ -34,23 +34,23 @@ const groups: { title: string; fields: Field[] }[] = [
     ],
   },
   {
-    title: 'CPF, deductions and payment',
+    title: 'CPF and payment',
     fields: [
       { key: 'employeeCpfPercent', label: 'Employee CPF %', min: 0, max: 100 },
       { key: 'employerCpfPercent', label: 'Employer CPF %', min: 0, max: 100 },
-      { key: 'defaultMbmf', label: 'Default MBMF ($)', min: 0, max: 1000 },
       { key: 'paymentDay', label: 'Payment day of next month', min: 1, max: 28 },
     ],
   },
 ];
 
 const allFields = groups.flatMap((g) => g.fields);
+const toValues = (rules: PayrollRules) => Object.fromEntries(allFields.map((f) => [f.key, rules[f.key]])) as FormValues;
 
 export function RulesDrawer({ opened, onClose }: { opened: boolean; onClose: () => void }) {
   const qc = useQueryClient();
   const { rules, save } = usePayrollRules();
   const form = useForm<FormValues>({
-    initialValues: rules,
+    initialValues: toValues(rules),
     validate: Object.fromEntries(
       allFields.map((f) => [
         f.key,
@@ -61,14 +61,14 @@ export function RulesDrawer({ opened, onClose }: { opened: boolean; onClose: () 
 
   useEffect(() => {
     if (opened) {
-      form.setValues(rules);
+      form.setValues(toValues(rules));
       form.clearErrors();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opened]);
 
   const submit = form.onSubmit((values) => {
-    save(Object.fromEntries(allFields.map((f) => [f.key, Number(values[f.key])])) as unknown as PayrollRules);
+    save({ ...rules, ...(Object.fromEntries(allFields.map((f) => [f.key, Number(values[f.key])])) as Record<Key, number>) });
     qc.invalidateQueries({ queryKey: ['payroll'] });
     qc.invalidateQueries({ queryKey: ['dashboard'] });
     toast.success('Formulas updated', 'Payroll has been recalculated.');
@@ -90,7 +90,7 @@ export function RulesDrawer({ opened, onClose }: { opened: boolean; onClose: () 
           Saving recalculates payroll for every month, including months already paid.
         </p>
         <div className="flex flex-wrap justify-between gap-2 border-t border-slate-100 pt-4">
-          <Button variant="subtle" color="gray" onClick={() => form.setValues(DEFAULT_PAYROLL_RULES)}>
+          <Button variant="subtle" color="gray" onClick={() => form.setValues(toValues(DEFAULT_PAYROLL_RULES))}>
             Restore defaults
           </Button>
           <div className="flex gap-2">

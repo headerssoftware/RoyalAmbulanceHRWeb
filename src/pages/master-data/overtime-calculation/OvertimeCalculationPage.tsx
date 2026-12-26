@@ -5,8 +5,9 @@ import { useEmployees } from '../../../hooks';
 import type { Employee } from '../../../services';
 import type { ExportColumn } from '../../../utils/export';
 import { formatCurrency } from '../../../utils/format';
-import { getHourlyOtRate, getPublicHolidayPay, getRestDayPay } from '../../../utils/payroll';
+import { getHourlyOtRate, getOffDayPay, getPublicHolidayPay, getRestDayPay } from '../../../utils/payroll';
 import { usePayrollRules } from '../../../utils/payrollRules';
+import { MbmfTable } from './components/MbmfTable';
 import { OvertimeCalculator } from './components/OvertimeCalculator';
 import { RatesTable } from './components/RatesTable';
 import { RulesList } from './components/RulesList';
@@ -16,6 +17,7 @@ const exportColumns: ExportColumn<Employee>[] = [
   { header: 'Staff ID', value: (e) => e.staffId },
   { header: 'Basic Pay', value: (e) => formatCurrency(e.basicPay) },
   { header: 'OT / Hour', value: (e) => formatCurrency(getHourlyOtRate(e.basicPay)) },
+  { header: 'Off Day', value: (e) => formatCurrency(getOffDayPay(e.basicPay)) },
   { header: 'PH (1 day)', value: (e) => formatCurrency(getPublicHolidayPay(e.basicPay)) },
   { header: 'Rest Day (half)', value: (e) => formatCurrency(getRestDayPay(e.basicPay, false)) },
   { header: 'Rest Day (full)', value: (e) => formatCurrency(getRestDayPay(e.basicPay, true)) },
@@ -35,6 +37,7 @@ export default function OvertimeCalculationPage() {
     <Tabs defaultValue="calculator">
       <Tabs.List mb="md">
         <Tabs.Tab value="calculator" leftSection={<Icon name="calculator" size={16} />}>Formulas &amp; calculator</Tabs.Tab>
+        <Tabs.Tab value="mbmf" leftSection={<Icon name="shield" size={16} />}>MBMF</Tabs.Tab>
         <Tabs.Tab value="rates" leftSection={<Icon name="users" size={16} />}>Employee rates</Tabs.Tab>
       </Tabs.List>
 
@@ -45,6 +48,10 @@ export default function OvertimeCalculationPage() {
             <OvertimeCalculator employees={active} />
           </Card>
         </div>
+      </Tabs.Panel>
+
+      <Tabs.Panel value="mbmf">
+        <MbmfTable />
       </Tabs.Panel>
 
       <Tabs.Panel value="rates">

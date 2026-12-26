@@ -52,7 +52,7 @@ export default function EmployeesPage() {
       { id: 'joined', header: 'Date Joined', accessorFn: (e) => e.dateJoined ?? '', cell: ({ row }) => formatDate(row.original.dateJoined) },
       { id: 'basic', header: 'Basic Pay', accessorFn: (e) => e.basicPay, cell: ({ row }) => formatCurrency(row.original.basicPay), meta: { align: 'right' } },
       { id: 'allow', header: 'Allowances', accessorFn: (e) => sumAllowances(e.allowances), cell: ({ row }) => formatCurrency(sumAllowances(row.original.allowances)), meta: { align: 'right' } },
-      { id: 'status', header: 'Status', accessorFn: (e) => e.status, cell: ({ row }) => <StatusBadge dot label={row.original.status === 'ACTIVE' ? 'Active' : 'Inactive'} variant={row.original.status === 'ACTIVE' ? 'success' : 'neutral'} /> },
+      { id: 'status', header: 'Status', accessorFn: (e) => e.status, cell: ({ row }) => (row.original.status === 'ACTIVE' ? 'Active' : <span className="text-rose-700">Inactive</span>) },
       {
         id: 'actions',
         header: 'Actions',
@@ -60,8 +60,8 @@ export default function EmployeesPage() {
         meta: { align: 'center' },
         cell: ({ row }) => (
           <div className="flex justify-center gap-1">
-            <Tooltip label="Edit"><ActionIcon variant="subtle" color="gray" aria-label="Edit employee" onClick={() => openForm(row.original)}><Icon name="edit" size={17} /></ActionIcon></Tooltip>
-            <Tooltip label="Delete"><ActionIcon variant="subtle" color="red" aria-label="Delete employee" onClick={() => setToDelete(row.original)}><Icon name="trash" size={17} /></ActionIcon></Tooltip>
+            <Tooltip label="Edit"><ActionIcon size="sm" variant="subtle" color="gray" aria-label="Edit employee" onClick={() => openForm(row.original)}><Icon name="edit" size={15} /></ActionIcon></Tooltip>
+            <Tooltip label="Delete"><ActionIcon size="sm" variant="subtle" color="red" aria-label="Delete employee" onClick={() => setToDelete(row.original)}><Icon name="trash" size={15} /></ActionIcon></Tooltip>
           </div>
         ),
       },

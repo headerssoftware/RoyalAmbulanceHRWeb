@@ -33,6 +33,8 @@ export const theme = createTheme({
   fontFamily:
     "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
   headings: { fontFamily: "'Inter', -apple-system, 'Segoe UI', sans-serif", fontWeight: '650' },
+  // Matches --text-xs / --text-sm in index.css
+  fontSizes: { xs: '0.8rem', sm: '0.9rem' },
   defaultRadius: 'md',
   cursorType: 'pointer',
   components: {

@@ -37,6 +37,15 @@ export const getRestDayPay = (basicPay: number, fullDay: boolean): number =>
 export const getPublicHolidayPay = (basicPay: number): number =>
   round2(exactDailyRate(basicPay) * getRules().publicHolidayMultiplier);
 
+/** Work on an off day is paid at the day rate. */
+export const getOffDayPay = getDailyRate;
+
+/** Fixed MBMF amount for the band the month's total wages fall into. */
+export const getMbmfDeduction = (wages: number): number => {
+  if (wages <= 0) return 0;
+  return getRules().mbmfBands.find((b) => b.upTo === null || wages <= b.upTo)?.amount ?? 0;
+};
+
 export const sumAllowances = (allowances: Allowances): number =>
   allowances.transport + allowances.emt + allowances.driving + allowances.data + allowances.misc;
 
@@ -135,7 +144,7 @@ export const calculatePayroll = (
   const cpfBase = Math.max(grossPay, 0);
   const employeeCpf = employee.cpfApplicable ? round2((cpfBase * getRules().employeeCpfPercent) / 100) : 0;
   const employerCpf = employee.cpfApplicable ? round2((cpfBase * getRules().employerCpfPercent) / 100) : 0;
-  const mbmf = employee.mbmf;
+  const mbmf = employee.mbmfApplicable ? getMbmfDeduction(grossPay) : 0;
   const totalDeductions = round2(employeeCpf + mbmf);
 
   return {

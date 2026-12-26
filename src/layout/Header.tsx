@@ -27,13 +27,13 @@ export function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
         <Menu position="bottom-end" width={230} shadow="md" radius="md">
           <Menu.Target>
             <button type="button" aria-label="Account menu" className="rounded-full transition-transform hover:scale-105">
-              <StaffAvatar name={user?.name ?? 'HR Admin'} size={40} />
+              <StaffAvatar name={user?.name ?? 'HR Admin'} size={34} />
             </button>
           </Menu.Target>
           <Menu.Dropdown>
             <div className="px-3 py-2">
               <p className="text-sm font-semibold text-slate-900">{user?.name}</p>
-              <p className="truncate text-xs text-slate-500">{user?.email}</p>
+              <p className="truncate text-xs text-slate-500">{user?.role === 'staff' ? `Staff ID ${user.username}` : user?.username}</p>
             </div>
             <Menu.Divider />
             <Menu.Item

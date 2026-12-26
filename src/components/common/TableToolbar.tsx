@@ -61,7 +61,7 @@ export function TableToolbar<T>({
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2.5 border-b border-slate-100 p-3 sm:px-5">
+    <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-3 py-2">
       <SearchInput className="w-full sm:w-72" value={search} onChange={onSearch} placeholder="Search" />
 
       {chips.map((chip) => (
@@ -83,7 +83,7 @@ export function TableToolbar<T>({
           <Popover width={280} position="bottom-end" shadow="md" trapFocus>
             <Indicator label={applied} size={16} disabled={applied === 0} color="brand">
               <Popover.Target>
-                <ActionIcon variant="default" size={38} aria-label="Filters">
+                <ActionIcon variant="default" size={32} aria-label="Filters">
                   <Icon name="filter" size={17} />
                 </ActionIcon>
               </Popover.Target>
@@ -105,7 +105,7 @@ export function TableToolbar<T>({
           <Tooltip label="Export">
             <span>
               <Menu.Target>
-                <ActionIcon variant="default" size={38} aria-label="Export" disabled={exportRows.length === 0}>
+                <ActionIcon variant="default" size={32} aria-label="Export" disabled={exportRows.length === 0}>
                   <Icon name="share" size={17} />
                 </ActionIcon>
               </Menu.Target>

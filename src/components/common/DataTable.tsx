@@ -41,6 +41,10 @@ interface DataTableProps<T extends RowData> {
   emptyAction?: ReactNode;
 }
 
+// Spreadsheet look: grid lines on every cell, dense rows, plain text
+const headCell = 'whitespace-nowrap border-b border-r border-slate-300 bg-slate-100 px-2.5 py-1.5 font-semibold text-slate-700';
+const bodyCell = 'tabular h-8 whitespace-nowrap border-b border-r border-slate-200 px-2.5 py-0 align-middle text-slate-800';
+
 const alignClass = (meta: unknown) => {
   const align = (meta as { align?: 'right' | 'center' } | undefined)?.align;
   return align === 'right' ? 'text-right' : align === 'center' ? 'text-center' : 'text-left';
@@ -50,7 +54,7 @@ export function DataTable<T extends RowData>({
   data,
   columns,
   loading,
-  pageSize = 15,
+  pageSize = 25,
   getRowId,
   onRowClick,
   renderMobileCard,
@@ -101,13 +105,13 @@ export function DataTable<T extends RowData>({
       )}
 
       <div
-        className={`thin-scroll max-h-[calc(100vh-15rem)] min-h-40 overflow-auto ${renderMobileCard ? 'hidden md:block' : ''}`}
+        className={`thin-scroll max-h-[calc(100vh-13rem)] min-h-40 overflow-auto ${renderMobileCard ? 'hidden md:block' : ''}`}
       >
-        <table className="w-full min-w-max border-collapse text-sm">
-          <thead className="sticky top-0 z-10 bg-white shadow-[0_1px_0_#eef0f4]">
+        <table className="w-full min-w-max border-separate border-spacing-0 text-sm">
+          <thead className="sticky top-0 z-10">
             {table.getHeaderGroups().map((group) => (
               <tr key={group.id}>
-                <th scope="col" className="w-20 px-6 py-2.5 text-left font-medium text-slate-500">
+                <th scope="col" className={`${headCell} w-12 text-center`}>
                   S.No
                 </th>
                 {group.headers.map((header) => {
@@ -117,13 +121,13 @@ export function DataTable<T extends RowData>({
                       key={header.id}
                       scope="col"
                       aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : undefined}
-                      className={`whitespace-nowrap px-4 py-2.5 font-medium text-slate-500 last:pr-6 ${alignClass(header.column.columnDef.meta)}`}
+                      className={`${headCell} last:border-r-0 ${alignClass(header.column.columnDef.meta)}`}
                     >
                       {header.isPlaceholder ? null : header.column.getCanSort() ? (
                         <button
                           type="button"
                           onClick={header.column.getToggleSortingHandler()}
-                          className={`group inline-flex items-center gap-1 hover:text-slate-900 ${sorted ? 'text-slate-900' : ''}`}
+                          className={`group inline-flex items-center gap-1 hover:text-slate-900 ${sorted ? 'text-slate-900' : ''} ${alignClass(header.column.columnDef.meta) === 'text-right' ? 'flex-row-reverse' : ''}`}
                         >
                           <table.FlexRender header={header} />
                           <Icon
@@ -146,15 +150,15 @@ export function DataTable<T extends RowData>({
               <tr
                 key={row.id}
                 onClick={onRowClick ? () => onRowClick(row.original) : undefined}
-                className={`border-b border-slate-100 transition-colors last:border-0 odd:bg-slate-50/60 hover:bg-rose-50/40 ${
+                className={`hover:bg-slate-50 ${
                   onRowClick ? 'cursor-pointer' : ''
                 }`}
               >
-                <td className="tabular h-11 px-6 font-medium text-slate-700">{pageIndex * size + i + 1}</td>
+                <td className={`${bodyCell} bg-slate-50 text-center text-slate-500`}>{pageIndex * size + i + 1}</td>
                 {row.getAllCells().map((cell) => (
                   <td
                     key={cell.id}
-                    className={`tabular px-4 py-1.5 align-middle font-medium text-slate-700 last:pr-6 ${alignClass(cell.column.columnDef.meta)}`}
+                    className={`${bodyCell} last:border-r-0 ${alignClass(cell.column.columnDef.meta)}`}
                   >
                     <table.FlexRender cell={cell} />
                   </td>
@@ -165,13 +169,13 @@ export function DataTable<T extends RowData>({
         </table>
       </div>
 
-      <div className="flex flex-col items-center gap-3 border-t border-slate-100 px-4 py-2.5 sm:flex-row sm:justify-between sm:px-6">
+      <div className="flex flex-col items-center gap-3 border-t border-slate-200 px-3 py-1.5 sm:flex-row sm:justify-between">
         <span className="text-sm text-slate-500">
           {from}-{to} of {total} items
         </span>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <Pagination.Root
-            size="sm"
+            size="xs"
             total={Math.max(table.getPageCount(), 1)}
             value={pageIndex + 1}
             onChange={(p) => table.setPageIndex(p - 1)}
@@ -188,7 +192,7 @@ export function DataTable<T extends RowData>({
             aria-label="Rows per page"
             value={String(size)}
             onChange={(v) => v && table.setPageSize(Number(v))}
-            data={['15', '25', '50', '100'].map((n) => ({ value: n, label: `${n} / page` }))}
+            data={['25', '50', '100'].map((n) => ({ value: n, label: `${n} / page` }))}
             allowDeselect={false}
           />
         </div>

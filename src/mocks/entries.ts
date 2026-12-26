@@ -10,11 +10,20 @@ const seeded = (seed: number) => () => {
   return seed / 4294967296;
 };
 
-type NewEntry = PayrollEntry extends infer E ? (E extends PayrollEntry ? Omit<E, 'id' | 'employeeId' | 'staffId' | 'staffName' | 'createdAt'> : never) : never;
+type NewEntry = PayrollEntry extends infer E ? (E extends PayrollEntry ? Omit<E, 'id' | 'time' | 'employeeId' | 'staffId' | 'staffName' | 'createdAt'> : never) : never;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
 const REMARKS = ['Hospital transfer overrun', 'Event standby', 'Covering absent colleague', 'Late patient discharge', 'Night shift handover'];
+
+// Weekday overtime follows the day shift; rest days, Sundays and holidays start in the morning
+const EVENING_STARTS = ['18:00', '18:30', '19:00', '20:00'];
+const MORNING_STARTS = ['08:00', '08:30', '09:00'];
+const startTime = (entry: NewEntry, seq: number) => {
+  if (entry.type !== 'OVERTIME') return {};
+  const starts = entry.category === 'NORMAL' ? EVENING_STARTS : MORNING_STARTS;
+  return { time: starts[seq % starts.length] };
+};
 
 const buildEntries = (): PayrollEntry[] => {
   const rand = seeded(2026);
@@ -45,6 +54,7 @@ const buildEntries = (): PayrollEntry[] => {
         const day = Number(entry.date.slice(8, 10));
         entries.push({
           ...entry,
+          ...startTime(entry, seq),
           id: `E${String(seq).padStart(5, '0')}`,
           employeeId: emp.id,
           staffId: emp.staffId,

@@ -1,6 +1,12 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
+/** Monthly MBMF deduction for total wages up to and including `upTo` (null = no upper limit). */
+export interface MbmfBand {
+  upTo: number | null;
+  amount: number;
+}
+
 /** Editable values behind every payroll formula. Percentages are whole numbers (20 = 20%). */
 export interface PayrollRules {
   weeksPerYear: number;
@@ -13,7 +19,7 @@ export interface PayrollRules {
   publicHolidayMultiplier: number;
   employeeCpfPercent: number;
   employerCpfPercent: number;
-  defaultMbmf: number;
+  mbmfBands: MbmfBand[];
   /** Payment is made on this day of the following month */
   paymentDay: number;
 }
@@ -29,7 +35,16 @@ export const DEFAULT_PAYROLL_RULES: PayrollRules = {
   publicHolidayMultiplier: 1,
   employeeCpfPercent: 20,
   employerCpfPercent: 17,
-  defaultMbmf: 6.5,
+  mbmfBands: [
+    { upTo: 1000, amount: 3 },
+    { upTo: 2000, amount: 4.5 },
+    { upTo: 3000, amount: 6.5 },
+    { upTo: 4000, amount: 15 },
+    { upTo: 6000, amount: 19.5 },
+    { upTo: 8000, amount: 22 },
+    { upTo: 10000, amount: 24 },
+    { upTo: null, amount: 26 },
+  ],
   paymentDay: 3,
 };
 
@@ -42,6 +57,11 @@ interface RulesState {
 export const usePayrollRules = create<RulesState>()(
   persist((set) => ({ rules: DEFAULT_PAYROLL_RULES, save: (rules) => set({ rules }) }), {
     name: 'royal-hr-payroll-rules',
+    // Saved rules may predate newer settings, so fill the gaps with defaults
+    merge: (saved, current) => ({
+      ...current,
+      rules: { ...current.rules, ...(saved as Partial<RulesState> | undefined)?.rules },
+    }),
   }),
 );
 
