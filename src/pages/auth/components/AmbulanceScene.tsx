@@ -2,6 +2,16 @@
 const farBlocks = [[-60, 90, 150], [40, 60, 210], [110, 80, 120], [560, 70, 190], [640, 90, 130], [740, 60, 230], [810, 110, 160], [930, 70, 200]];
 const nearBlocks = [[-20, 80, 90], [70, 54, 140], [600, 60, 110], [700, 70, 80], [790, 50, 130], [860, 90, 95]];
 
+/** The skyline repeats every CITY_WIDTH units so it can scroll in a seamless loop (see scene-city in index.css) */
+const CITY_WIDTH = 1060;
+const City = ({ blocks, className, opacity }: { blocks: number[][]; className: string; opacity: number }) => (
+  <g className={className} fill="#fff" fillOpacity={opacity}>
+    {[-1, 0, 1, 2].flatMap((tile) =>
+      blocks.map(([x, w, h]) => <rect key={`${tile}:${x}`} x={x + tile * CITY_WIDTH} y={440 - h} width={w} height={h} rx="5" />),
+    )}
+  </g>
+);
+
 const Wheel = ({ cx }: { cx: number }) => (
   <g transform={`translate(${cx} 428)`}>
     <circle r="37" fill="#3b0a14" />
@@ -47,12 +57,8 @@ export function AmbulanceScene() {
         <rect x="-265" y="-265" width="530" height="530" rx="120" strokeWidth="1" strokeOpacity="0.2" />
       </g>
 
-      <g fill="#fff" fillOpacity="0.07">
-        {farBlocks.map(([x, w, h]) => <rect key={x} x={x} y={440 - h} width={w} height={h} rx="5" />)}
-      </g>
-      <g fill="#fff" fillOpacity="0.09">
-        {nearBlocks.map(([x, w, h]) => <rect key={x} x={x} y={440 - h} width={w} height={h} rx="5" />)}
-      </g>
+      <City blocks={farBlocks} className="scene-city scene-city-far" opacity={0.07} />
+      <City blocks={nearBlocks} className="scene-city" opacity={0.09} />
 
       {/* Road */}
       <rect x="-600" y="440" width="2100" height="400" fill="#6d0819" />

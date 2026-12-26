@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Button } from '@mantine/core';
-import { Card, DateField, Icon, StatCard } from '../../components/common';
+import { Card, MonthField, Icon, StatCard } from '../../components/common';
 import { useDashboard, usePayrollDateRange } from '../../hooks';
 import { paths } from '../../routes/paths';
-import { DEFAULT_PAYROLL_DATE } from '../../utils/constants';
+import { DEFAULT_PAYROLL_MONTH } from '../../utils/constants';
 import { formatCurrency, formatNumber } from '../../utils/format';
 import { PayrollTrendChart } from './components/PayrollTrendChart';
 import { RecentActivity } from './components/RecentActivity';
@@ -13,17 +13,16 @@ import { TopOvertime } from './components/TopOvertime';
 const pct = (cur: number, prev?: number) => (prev ? ((cur - prev) / prev) * 100 : null);
 
 export default function DashboardPage() {
-  // Payroll is monthly: any date shows the figures of its month
-  const [date, setDate] = useState(DEFAULT_PAYROLL_DATE);
+  const [month, setMonth] = useState(DEFAULT_PAYROLL_MONTH);
   const range = usePayrollDateRange();
-  const { data, isLoading } = useDashboard(date.slice(0, 7));
+  const { data, isLoading } = useDashboard(month);
   const s = data?.summary;
   const p = data?.previous ?? undefined;
 
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
-        <DateField value={date} onChange={setDate} {...range} className="w-full sm:w-44" />
+        <MonthField value={month} onChange={setMonth} {...range} className="w-full sm:w-44" />
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

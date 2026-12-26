@@ -36,7 +36,8 @@ export default function LoginPage() {
   });
 
   return (
-    <div className="grid min-h-screen bg-white lg:grid-cols-[1fr_1.1fr]">
+    <div className="grid min-h-screen bg-white lg:grid-cols-[1.1fr_1fr]">
+      <LoginShowcase />
       <section className="flex flex-col px-5 py-8 sm:px-10">
         <div className="page-enter m-auto w-full max-w-sm">
           <img src={logo} alt="Royal Ambulance" className="mx-auto h-20 w-auto" />
@@ -75,7 +76,6 @@ export default function LoginPage() {
         <p className="text-center text-xs text-slate-500">© {year} Royal Ambulance</p>
       </section>
 
-      <LoginShowcase />
     </div>
   );
 }

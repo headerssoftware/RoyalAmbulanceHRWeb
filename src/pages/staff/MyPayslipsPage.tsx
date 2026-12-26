@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { ActionIcon, Button, Tooltip } from '@mantine/core';
+import { ActionIcon, Tooltip } from '@mantine/core';
 import { DataTable, DateField, Icon, type AppColumnDef } from '../../components/common';
 import { toast, useAuth, useStaffHistory } from '../../hooks';
 import type { PayrollRecord } from '../../services';
@@ -17,23 +17,17 @@ export default function MyPayslipsPage() {
   const { data, isLoading } = useStaffHistory(employeeId);
   // The month in progress has no final payslip yet
   const rows = useMemo(() => (data ?? []).filter((r) => r.month <= DEFAULT_PAYROLL_MONTH), [data]);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [date, setDate] = useState('');
   const [selected, setSelected] = useState<PayrollRecord | null>(null);
-  const [generating, setGenerating] = useState(false);
-  // Any date selects the payslip of its month
-  const date = picked ?? rows[0]?.periodEnd ?? '';
-  const month = date.slice(0, 7);
+  // Any date shows the payslip of its month
+  const visible = useMemo(() => (date ? rows.filter((r) => r.month === date.slice(0, 7)) : rows), [rows, date]);
 
-  const generate = useCallback(async (record: PayrollRecord | undefined) => {
-    if (!record) return;
-    setGenerating(true);
+  const download = useCallback(async (record: PayrollRecord) => {
     try {
       await downloadPayslip(record);
-      toast.success('Payslip generated', `${formatMonth(record.month)} payslip downloaded.`);
+      toast.success('Payslip downloaded', `${formatMonth(record.month)} payslip saved as PDF.`);
     } catch {
-      toast.error('Could not generate the payslip');
-    } finally {
-      setGenerating(false);
+      toast.error('Could not download the payslip');
     }
   }, []);
 
@@ -60,7 +54,7 @@ export default function MyPayslipsPage() {
               </ActionIcon>
             </Tooltip>
             <Tooltip label="Download PDF">
-              <ActionIcon size="sm" variant="subtle" color="brand" aria-label={`Download ${formatMonth(row.original.month)} payslip`} onClick={() => generate(row.original)}>
+              <ActionIcon size="sm" variant="subtle" color="brand" aria-label={`Download ${formatMonth(row.original.month)} payslip`} onClick={() => download(row.original)}>
                 <Icon name="download" size={15} />
               </ActionIcon>
             </Tooltip>
@@ -68,7 +62,7 @@ export default function MyPayslipsPage() {
         ),
       },
     ],
-    [generate],
+    [download],
   );
 
   return (
@@ -78,22 +72,15 @@ export default function MyPayslipsPage() {
           <DateField
             className="min-w-0 flex-1 sm:max-w-44"
             value={date}
-            onChange={setPicked}
+            onChange={setDate}
             min={rows[rows.length - 1]?.periodStart}
             max={rows[0]?.periodEnd}
+            clearable
             disabled={rows.length === 0}
           />
-          <Button
-            loading={generating}
-            disabled={!month}
-            leftSection={<Icon name="download" size={15} />}
-            onClick={() => generate(rows.find((r) => r.month === month))}
-          >
-            Generate Payslip
-          </Button>
         </div>
         <DataTable
-          data={rows}
+          data={visible}
           columns={columns}
           loading={isLoading}
           getRowId={(r) => r.month}

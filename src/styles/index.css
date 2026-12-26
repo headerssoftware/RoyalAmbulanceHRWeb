@@ -106,6 +106,28 @@ body {
     opacity: 0.35;
   }
 }
+@keyframes scene-city {
+  to {
+    transform: translateX(-1060px);
+  }
+}
+@keyframes scene-pulse {
+  from {
+    stroke-dashoffset: 22;
+  }
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+.scene-city {
+  animation: scene-city 26s linear infinite;
+}
+.scene-city-far {
+  animation-duration: 48s;
+}
+.scene-pulse {
+  animation: scene-pulse 3.2s linear infinite;
+}
 .scene-wheel {
   animation: scene-spin 1.4s linear infinite;
 }

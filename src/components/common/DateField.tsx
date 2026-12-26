@@ -1,18 +1,39 @@
-import type { ReactNode } from 'react';
-import { DateInput, DateTimePicker, type CalendarLevel } from '@mantine/dates';
+import type { InputEvent, ReactNode } from 'react';
+import { DateInput, DateTimePicker, MonthPickerInput, type CalendarLevel } from '@mantine/dates';
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import { Icon } from './Icon';
 
 dayjs.extend(customParseFormat);
 
-const DISPLAY = 'DD MMM YYYY';
-const TYPED = [DISPLAY, 'D MMM YYYY', 'DD/MM/YYYY', 'D/M/YYYY', 'DD-MM-YYYY', 'D-M-YYYY', 'YYYY-MM-DD'];
+const DISPLAY = 'DD/MM/YYYY';
 
-/** Accepts the common ways of typing a date, day first. */
 const parseTyped = (text: string) => {
-  const parsed = dayjs(text.trim(), TYPED, true);
+  const parsed = dayjs(text.trim(), [DISPLAY, 'D/M/YYYY'], true);
   return parsed.isValid() ? parsed.format('YYYY-MM-DD') : null;
+};
+
+/** Pads day and month and adds the slashes: "5" -> "05/", "05/3" -> "05/03/", "1/" -> "01/" */
+const formatTyped = (text: string) => {
+  let rest = text;
+  let out = '';
+  // A first digit above 3 (day) or 1 (month) can only be a single-digit value
+  for (const maxFirstDigit of [3, 1]) {
+    const digits = rest.match(/^\d{0,2}/)?.[0] ?? '';
+    rest = rest.slice(digits.length);
+    const complete = digits.length === 2 || Number(digits) > maxFirstDigit || /^\D/.test(rest);
+    if (!digits || !complete) return out + digits;
+    out += `${digits.padStart(2, '0')}/`;
+    rest = rest.replace(/^\D+/, '');
+  }
+  return out + rest.replace(/\D/g, '').slice(0, 4);
+};
+
+/** Runs before the input's own change handler. Deleting and mid-text edits are left alone. */
+const handleTyping = (event: InputEvent<HTMLInputElement>) => {
+  const input = event.currentTarget;
+  const deleting = event.nativeEvent.inputType?.startsWith('delete');
+  if (!deleting && input.selectionStart === input.value.length) input.value = formatTyped(input.value);
 };
 
 interface DateFieldProps {
@@ -39,7 +60,9 @@ export function DateField({ value, onChange, label, min, max, withinPortal = tru
     <DateInput
       label={label}
       aria-label={typeof label === 'string' ? label : 'Date'}
-      placeholder="Select date"
+      placeholder="DD/MM/YYYY"
+      inputMode="numeric"
+      onInput={handleTyping}
       value={value || null}
       onChange={(next) => onChange(next ?? '')}
       valueFormat={DISPLAY}
@@ -78,6 +101,32 @@ export function DateTimeField({ value, onChange, label, error, className }: Date
       leftSection={<Icon name="calendar" size={16} />}
       timePickerProps={{ format: '12h', withDropdown: true, minutesStep: 5, popoverProps: { withinPortal: false } }}
       popoverProps={{ position: 'bottom-start', shadow: 'lg', radius: 'md' }}
+    />
+  );
+}
+
+interface MonthFieldProps {
+  /** yyyy-mm */
+  value: string;
+  onChange: (value: string) => void;
+  min?: string;
+  max?: string;
+  className?: string;
+}
+
+/** Month and year only. */
+export function MonthField({ value, onChange, min, max, className }: MonthFieldProps) {
+  return (
+    <MonthPickerInput
+      className={className}
+      aria-label="Month"
+      value={`${value}-01`}
+      onChange={(next) => next && onChange(next.slice(0, 7))}
+      valueFormat="MMMM YYYY"
+      minDate={min}
+      maxDate={max}
+      leftSection={<Icon name="calendar" size={16} />}
+      popoverProps={{ position: 'bottom-end', shadow: 'lg', radius: 'md' }}
     />
   );
 }
