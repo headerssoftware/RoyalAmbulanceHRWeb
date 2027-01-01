@@ -44,7 +44,6 @@ export const entryService = {
       staffId: employee.staffId,
       staffName: employee.name,
       date: row.date,
-      time: row.time,
       category: row.category,
       hours: row.hours,
       remarks: input.remarks,

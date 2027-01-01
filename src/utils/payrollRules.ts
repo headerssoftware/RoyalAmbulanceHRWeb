@@ -7,32 +7,39 @@ export interface MbmfBand {
   amount: number;
 }
 
-/** Editable values behind every payroll formula. Percentages are whole numbers (20 = 20%). */
+export type FormulaKey = 'normalOt' | 'publicHoliday' | 'halfRestDay' | 'fullRestDay' | 'offDay';
+
+/** (months x basic) / (weeks x divisor) x multiplier. Each formula keeps its own numbers. */
+export interface PayFormula {
+  months: number;
+  weeks: number;
+  /** Hours per week for hourly pay, days per week for daily pay */
+  divisor: number;
+  multiplier: number;
+}
+
+/** Editable values behind every payroll calculation. Percentages are whole numbers (20 = 20%). */
 export interface PayrollRules {
-  weeksPerYear: number;
-  hoursPerWeek: number;
-  daysPerWeek: number;
-  normalOtMultiplier: number;
+  formulas: Record<FormulaKey, PayFormula>;
   /** Rest-day / Sunday work up to this many hours counts as half a day */
   halfDayMaxHours: number;
-  fullDayMultiplier: number;
-  publicHolidayMultiplier: number;
   employeeCpfPercent: number;
   employerCpfPercent: number;
   mbmfBands: MbmfBand[];
-  /** Payment is made on this day of the following month */
+  /** Default payment date: this day of the following month */
   paymentDay: number;
 }
 
 /** Defaults derived from PAYSLIP OCT'26.xlsx and Staff Details 2026.xlsx. */
 export const DEFAULT_PAYROLL_RULES: PayrollRules = {
-  weeksPerYear: 52,
-  hoursPerWeek: 44,
-  daysPerWeek: 6,
-  normalOtMultiplier: 1.5,
+  formulas: {
+    normalOt: { months: 12, weeks: 52, divisor: 44, multiplier: 1.5 },
+    publicHoliday: { months: 12, weeks: 52, divisor: 6, multiplier: 1 },
+    halfRestDay: { months: 12, weeks: 52, divisor: 6, multiplier: 1 },
+    fullRestDay: { months: 12, weeks: 52, divisor: 6, multiplier: 2 },
+    offDay: { months: 12, weeks: 52, divisor: 6, multiplier: 1 },
+  },
   halfDayMaxHours: 4,
-  fullDayMultiplier: 2,
-  publicHolidayMultiplier: 1,
   employeeCpfPercent: 20,
   employerCpfPercent: 17,
   mbmfBands: [
@@ -66,9 +73,3 @@ export const usePayrollRules = create<RulesState>()(
 );
 
 export const getRules = () => usePayrollRules.getState().rules;
-
-/** 1 -> "1st", 3 -> "3rd", 11 -> "11th" */
-export const ordinal = (n: number) => {
-  const suffix = n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
-  return `${n}${suffix}`;
-};

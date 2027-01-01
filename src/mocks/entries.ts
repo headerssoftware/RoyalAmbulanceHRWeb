@@ -10,19 +10,24 @@ const seeded = (seed: number) => () => {
   return seed / 4294967296;
 };
 
-type NewEntry = PayrollEntry extends infer E ? (E extends PayrollEntry ? Omit<E, 'id' | 'time' | 'employeeId' | 'staffId' | 'staffName' | 'createdAt'> : never) : never;
+type NewEntry = PayrollEntry extends infer E ? (E extends PayrollEntry ? Omit<E, 'id' | 'employeeId' | 'staffId' | 'staffName' | 'createdAt'> : never) : never;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
 const REMARKS = ['Hospital transfer overrun', 'Event standby', 'Covering absent colleague', 'Late patient discharge', 'Night shift handover'];
 
-// Weekday overtime follows the day shift; rest days, Sundays and holidays start in the morning
-const EVENING_STARTS = ['18:00', '18:30', '19:00', '20:00'];
-const MORNING_STARTS = ['08:00', '08:30', '09:00'];
-const startTime = (entry: NewEntry, seq: number) => {
-  if (entry.type !== 'OVERTIME') return {};
-  const starts = entry.category === 'NORMAL' ? EVENING_STARTS : MORNING_STARTS;
-  return { time: starts[seq % starts.length] };
+/** Fixed entries so the first employee's November payslip has overtime and unpaid leave to show in a demo. */
+const demoEntries = (): PayrollEntry[] => {
+  const [emp] = employeesMock;
+  const base = { employeeId: emp.id, staffId: emp.staffId, staffName: emp.name };
+  const loggedAt = (day: number) => new Date(2026, 10, day, 9, 30).toISOString();
+  return [
+    { ...base, id: 'D01', type: 'OVERTIME', category: 'NORMAL', date: '2026-11-05', hours: 3, remarks: 'Event standby', createdAt: loggedAt(6) },
+    { ...base, id: 'D02', type: 'OVERTIME', category: 'NORMAL', date: '2026-11-12', hours: 2, remarks: 'Late patient discharge', createdAt: loggedAt(13) },
+    { ...base, id: 'D03', type: 'OVERTIME', category: 'SUNDAY', date: '2026-11-15', hours: 8, remarks: 'Covering absent colleague', createdAt: loggedAt(16) },
+    { ...base, id: 'D04', type: 'OVERTIME', category: 'REST_DAY', date: '2026-11-21', hours: 4, remarks: 'Hospital transfer overrun', createdAt: loggedAt(23) },
+    { ...base, id: 'D05', type: 'UNPAID_LEAVE', date: '2026-11-24', days: 1, remarks: 'Personal leave', createdAt: loggedAt(25) },
+  ];
 };
 
 const buildEntries = (): PayrollEntry[] => {
@@ -54,7 +59,6 @@ const buildEntries = (): PayrollEntry[] => {
         const day = Number(entry.date.slice(8, 10));
         entries.push({
           ...entry,
-          ...startTime(entry, seq),
           id: `E${String(seq).padStart(5, '0')}`,
           employeeId: emp.id,
           staffId: emp.staffId,
@@ -111,7 +115,7 @@ const buildEntries = (): PayrollEntry[] => {
     }
   }
 
-  return entries.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return [...entries, ...demoEntries()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 };
 
 export const entriesMock: PayrollEntry[] = buildEntries();

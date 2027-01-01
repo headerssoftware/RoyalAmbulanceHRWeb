@@ -1,7 +1,7 @@
 import type { Employee } from '../services/types';
 
 /** Source: Staff Details 2026.xlsx ("-" cells are treated as 0). */
-export const employeesMock: Employee[] = [
+const staff: Omit<Employee, 'citizenship'>[] = [
   { id: 1, staffId: 'S9447547C', name: "Nurulshafiqah Binte Abdullah", dob: '1994-12-05', designation: 'HR Officer', dateJoined: '2026-02-27', basicPay: 2000, allowances: { transport: 200, emt: 300, driving: 0, data: 10, misc: 260 }, mbmfApplicable: true, cpfApplicable: true, status: 'ACTIVE' },
   { id: 2, staffId: 'S8761643F', name: "Shaduan Bin Abd Samad", dob: '1987-03-18', designation: 'Medical Transport Driver', dateJoined: '2026-11-02', basicPay: 2250, allowances: { transport: 100, emt: 100, driving: 0, data: 10, misc: 0 }, mbmfApplicable: true, cpfApplicable: true, status: 'ACTIVE' },
   { id: 3, staffId: 'S9318492J', name: "Fitin Faziera Binte Zakariah", dob: '1993-05-30', designation: 'Patient Care Services - Medic', dateJoined: '2024-08-01', basicPay: 1800, allowances: { transport: 200, emt: 0, driving: 0, data: 10, misc: 100 }, mbmfApplicable: true, cpfApplicable: true, status: 'ACTIVE' },
@@ -22,5 +22,8 @@ export const employeesMock: Employee[] = [
   { id: 18, staffId: 'M3571912U', name: "Kimnasrah Bin Kimra", dob: '1972-09-12', designation: 'Patient Care Services - Medic', dateJoined: '2025-12-01', basicPay: 1100, allowances: { transport: 100, emt: 0, driving: 0, data: 10, misc: 0 }, mbmfApplicable: false, cpfApplicable: false, status: 'ACTIVE' },
   { id: 19, staffId: 'G8544086T', name: "Nor Rahim Bin Andiwasila", dob: '1996-04-14', designation: 'Patient Care Services - Medic', dateJoined: '2026-08-03', basicPay: 1100, allowances: { transport: 100, emt: 0, driving: 0, data: 10, misc: 0 }, mbmfApplicable: false, cpfApplicable: false, status: 'ACTIVE' },
 ];
+
+/** The staff sheet has no citizenship column: staff with CPF are taken as residents until HR marks who is a PR. */
+export const employeesMock: Employee[] = staff.map((e) => ({ ...e, citizenship: e.cpfApplicable ? 'SINGAPORE_RESIDENT' : 'FOREIGNER' }));
 
 export const designationsMock = Array.from(new Set(employeesMock.map((e) => e.designation))).sort();

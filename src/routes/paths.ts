@@ -4,9 +4,10 @@ export const paths = {
   login: '/login',
   dashboard: '/',
   entries: '/payroll-entry',
+  payslip: '/payslip',
   reportStaffwise: '/payroll-report/staffwise',
   employees: '/master-data/employees',
-  overtimeCalc: '/master-data/overtime-calculation',
+  taxCompliance: '/master-data/tax-compliance',
   myEntries: '/my-entries',
   myPayslips: '/my-payslips',
 } as const;

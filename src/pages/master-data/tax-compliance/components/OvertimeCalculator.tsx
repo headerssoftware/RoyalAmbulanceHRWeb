@@ -4,15 +4,15 @@ import { StaffSelect } from '../../../../components/common';
 import type { Employee, OvertimeCategory } from '../../../../services';
 import { getRules } from '../../../../utils/payrollRules';
 import { formatCurrency } from '../../../../utils/format';
-import { calculateOvertimePay, getDailyRate, getHourlyOtRate, OT_CATEGORY_LABEL } from '../../../../utils/payroll';
+import { calculateOvertimePay, getHourlyOtRate, getOffDayPay, OT_CATEGORY_LABEL } from '../../../../utils/payroll';
 
 const explain = (category: OvertimeCategory, hours: number) => {
   switch (category) {
     case 'NORMAL': return `${hours} hrs × hourly OT rate`;
-    case 'PUBLIC_HOLIDAY': return `Day rate × ${getRules().publicHolidayMultiplier} per public holiday worked`;
+    case 'PUBLIC_HOLIDAY': return 'Public holiday rate, per holiday worked';
     default: {
-      const { halfDayMaxHours: max, fullDayMultiplier } = getRules();
-      return hours <= max ? `Up to ${max} hrs → half-day rate` : `More than ${max} hrs → full-day rate (${fullDayMultiplier} × half)`;
+      const { halfDayMaxHours: max } = getRules();
+      return hours <= max ? `Up to ${max} hrs → Half Rest Day` : `More than ${max} hrs → Full Rest Day`;
     }
   }
 };
@@ -46,7 +46,7 @@ export function OvertimeCalculator({ employees }: { employees: Employee[] }) {
         </div>
         <dl className="m-0 grid grid-cols-2 gap-3 border-t border-rose-100 pt-4 text-sm">
           <div><dt className="text-xs text-slate-500">Hourly OT rate</dt><dd className="tabular m-0 font-semibold">{formatCurrency(getHourlyOtRate(basicPay))}</dd></div>
-          <div><dt className="text-xs text-slate-500">Day rate</dt><dd className="tabular m-0 font-semibold">{formatCurrency(getDailyRate(basicPay))}</dd></div>
+          <div><dt className="text-xs text-slate-500">OFF Day rate</dt><dd className="tabular m-0 font-semibold">{formatCurrency(getOffDayPay(basicPay))}</dd></div>
         </dl>
       </div>
     </div>

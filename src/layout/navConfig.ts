@@ -18,13 +18,14 @@ export interface NavItem {
 const adminNav: NavItem[] = [
   { label: 'Dashboard', icon: 'dashboard', to: paths.dashboard },
   { label: 'Payroll Entry', icon: 'entry', to: paths.entries },
+  { label: 'Payslip', icon: 'file', to: paths.payslip },
   { label: 'Payroll Report', icon: 'report', to: paths.reportStaffwise },
   {
     label: 'Master Data',
     icon: 'database',
     children: [
-      { label: 'Employees List', to: paths.employees },
-      { label: 'Overtime Calculation', to: paths.overtimeCalc },
+      { label: 'Employees', to: paths.employees },
+      { label: 'Tax Compliance', to: paths.taxCompliance },
     ],
   },
 ];

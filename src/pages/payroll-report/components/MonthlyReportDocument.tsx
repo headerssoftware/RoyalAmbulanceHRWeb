@@ -17,11 +17,12 @@ const s = StyleSheet.create({
 });
 
 const cols: { key: string; label: string; w: number; right?: boolean; get: (r: PayrollRecord) => string }[] = [
-  { key: 'name', label: 'Staff', w: 22, get: (r) => r.staffName },
+  { key: 'name', label: 'Staff', w: 15, get: (r) => r.staffName },
   { key: 'id', label: 'Staff ID', w: 10, get: (r) => r.staffId },
   { key: 'basic', label: 'Basic', w: 8, right: true, get: (r) => formatCurrency(r.basicPay) },
   { key: 'allow', label: 'Allow.', w: 8, right: true, get: (r) => formatCurrency(r.totalAllowances) },
   { key: 'ot', label: 'OT', w: 8, right: true, get: (r) => formatCurrency(r.totalOtPay) },
+  { key: 'add', label: 'Addl.', w: 7, right: true, get: (r) => formatCurrency(r.totalAdditional) },
   { key: 'lop', label: 'LOP', w: 8, right: true, get: (r) => formatCurrency(r.lossOfPay) },
   { key: 'gross', label: 'Gross', w: 9, right: true, get: (r) => formatCurrency(r.grossPay) },
   { key: 'cpf', label: 'Emp. CPF', w: 9, right: true, get: (r) => formatCurrency(r.employeeCpf) },
@@ -36,6 +37,7 @@ export function MonthlyReportDocument({ month, records }: { month: string; recor
     basic: formatCurrency(records.reduce((a, r) => a + r.basicPay, 0)),
     allow: formatCurrency(records.reduce((a, r) => a + r.totalAllowances, 0)),
     ot: formatCurrency(sum.totalOtPay),
+    add: formatCurrency(records.reduce((a, r) => a + r.totalAdditional, 0)),
     lop: formatCurrency(sum.lossOfPay),
     gross: formatCurrency(sum.grossPay),
     cpf: formatCurrency(sum.employeeCpf),

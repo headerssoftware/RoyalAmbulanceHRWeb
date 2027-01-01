@@ -38,6 +38,7 @@ export default function MyPayslipsPage() {
       { id: 'basic', header: 'Basic', accessorFn: (r) => r.basicPay, cell: ({ row }) => money(row.original.basicPay), meta: right },
       { id: 'allow', header: 'Allowances', accessorFn: (r) => r.totalAllowances, cell: ({ row }) => money(row.original.totalAllowances), meta: right },
       { id: 'ot', header: 'Overtime', accessorFn: (r) => r.totalOtPay, cell: ({ row }) => money(row.original.totalOtPay), meta: right },
+      { id: 'additional', header: 'Additional', accessorFn: (r) => r.totalAdditional, cell: ({ row }) => money(row.original.totalAdditional), meta: right },
       { id: 'lop', header: 'Unpaid Leave', accessorFn: (r) => r.lossOfPay, cell: ({ row }) => money(row.original.lossOfPay), meta: right },
       { id: 'ded', header: 'Deductions', accessorFn: (r) => r.totalDeductions, cell: ({ row }) => money(row.original.totalDeductions), meta: right },
       { id: 'net', header: 'Net Pay', accessorFn: (r) => r.netPay, cell: ({ row }) => <b>{formatCurrency(row.original.netPay)}</b>, meta: right },
@@ -80,6 +81,7 @@ export default function MyPayslipsPage() {
           />
         </div>
         <DataTable
+          id="my-payslips"
           data={visible}
           columns={columns}
           loading={isLoading}

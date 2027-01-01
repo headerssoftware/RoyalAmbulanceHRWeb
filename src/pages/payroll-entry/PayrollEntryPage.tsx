@@ -13,9 +13,9 @@ import {
 } from '../../components/common';
 import { useDeleteEntry, useEntries, usePayrollDateRange } from '../../hooks';
 import type { EntryType, PayrollEntry } from '../../services';
-import { describeEntry, entryDateTime, entryQuantity, entrySortKey } from '../../utils/entries';
+import { describeEntry, entryQuantity } from '../../utils/entries';
 import type { ExportColumn } from '../../utils/export';
-import { formatDate } from '../../utils/format';
+import { formatDate, formatLogTime } from '../../utils/format';
 import { EntryDrawer } from './components/EntryDrawer';
 
 const badge = (e: PayrollEntry) => (
@@ -27,10 +27,11 @@ const badge = (e: PayrollEntry) => (
 );
 
 const exportColumns: ExportColumn<PayrollEntry>[] = [
+  { header: 'Log Time', value: (e) => formatLogTime(e.createdAt) },
   { header: 'Staff Name', value: (e) => e.staffName },
   { header: 'Staff ID', value: (e) => e.staffId },
   { header: 'Type', value: describeEntry },
-  { header: 'Date & Time', value: entryDateTime },
+  { header: 'Date', value: (e) => formatDate(e.date) },
   { header: 'Hours / Days', value: entryQuantity },
   { header: 'Remarks', value: (e) => e.remarks ?? '' },
 ];
@@ -67,10 +68,11 @@ export default function PayrollEntryPage() {
 
   const columns = useMemo<AppColumnDef<PayrollEntry>[]>(
     () => [
+      { id: 'log', header: 'Log Time', accessorFn: (e) => e.createdAt, cell: ({ row }) => formatLogTime(row.original.createdAt) },
       { id: 'name', header: 'Staff Name', accessorFn: (e) => e.staffName },
       { id: 'staffId', header: 'Staff ID', accessorFn: (e) => e.staffId },
       { id: 'type', header: 'Type', accessorFn: describeEntry },
-      { id: 'date', header: 'Date & Time', accessorFn: entrySortKey, cell: ({ row }) => entryDateTime(row.original) },
+      { id: 'date', header: 'Date', accessorFn: (e) => e.date, cell: ({ row }) => formatDate(row.original.date) },
       {
         id: 'qty',
         header: 'Hours / Days',
@@ -82,7 +84,7 @@ export default function PayrollEntryPage() {
         header: 'Remarks',
         enableSorting: false,
         accessorFn: (e) => e.remarks ?? '',
-        cell: ({ row }) => <span className="block max-w-56 truncate">{row.original.remarks || '—'}</span>,
+        cell: ({ row }) => row.original.remarks || '—',
       },
       {
         id: 'actions',
@@ -147,6 +149,7 @@ export default function PayrollEntryPage() {
         }
       />
       <DataTable
+        id="entries"
         data={data}
         columns={columns}
         loading={isLoading}
@@ -159,7 +162,7 @@ export default function PayrollEntryPage() {
               <StaffCell name={e.staffName} staffId={e.staffId} />
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
                 {badge(e)}
-                <span>{entryDateTime(e)}</span>
+                <span>{formatDate(e.date)}</span>
                 <span className="font-semibold text-slate-800">{entryQuantity(e)}</span>
               </div>
             </div>
@@ -178,7 +181,7 @@ export default function PayrollEntryPage() {
       <ConfirmModal
         opened={!!target}
         title="Delete this entry?"
-        message={target ? `${describeEntry(target)} for ${target.staffName} on ${entryDateTime(target)} will be removed and payroll recalculated.` : ''}
+        message={target ? `${describeEntry(target)} for ${target.staffName} on ${formatDate(target.date)} will be removed and payroll recalculated.` : ''}
         loading={del.isPending}
         onClose={() => setTarget(null)}
         onConfirm={() => target && del.mutate(target.id, { onSettled: () => setTarget(null) })}

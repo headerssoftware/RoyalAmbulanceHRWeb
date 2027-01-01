@@ -66,8 +66,8 @@ const Money = ({ title, lines, totalLabel, total }: { title: string; lines: Line
       <Text>AMOUNT</Text>
     </View>
     <View style={s.tbody}>
-      {lines.map(([label, amount]) => (
-        <View key={label} style={s.tr}>
+      {lines.map(([label, amount], i) => (
+        <View key={i} style={s.tr}>
           <Text>{label}</Text>
           <Text>{amount < 0 ? `- ${formatCurrency(-amount)}` : formatCurrency(amount)}</Text>
         </View>
@@ -100,6 +100,7 @@ export function PayslipDocument({ record: r, logo }: Props) {
       ] as Line[]
     ).filter(([, v]) => v > 0),
     ['Overtime pay', r.totalOtPay],
+    ...r.additionalPayments.map((p): Line => [p.name, p.amount]),
     ...((r.lossOfPay > 0 ? [[`Unpaid leave (${formatNumber(r.unpaidLeaveDays)} day)`, -r.lossOfPay]] : []) as Line[]),
   ];
   const deductions: Line[] = [

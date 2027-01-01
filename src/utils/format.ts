@@ -34,12 +34,6 @@ export const formatDate = (iso: string | null | undefined): string => {
   });
 };
 
-/** "18:30" -> "06:30 PM" */
-export const formatTime = (time: string): string => {
-  const [h, m] = time.split(':').map(Number);
-  return `${String(h % 12 || 12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
-};
-
 export const formatDateTime = (iso: string): string =>
   new Date(iso).toLocaleString('en-GB', {
     day: '2-digit',
@@ -47,6 +41,26 @@ export const formatDateTime = (iso: string): string =>
     hour: '2-digit',
     minute: '2-digit',
   });
+
+/** "26 Dec 2026, 03:40 pm" */
+export const formatLogTime = (iso: string): string =>
+  new Date(iso).toLocaleString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+
+/** Completed years since the date of birth */
+export const getAge = (dob: string | null): number | null => {
+  if (!dob) return null;
+  const birth = parseISO(dob);
+  const today = new Date();
+  const hadBirthday = today.getMonth() * 100 + today.getDate() >= birth.getMonth() * 100 + birth.getDate();
+  return today.getFullYear() - birth.getFullYear() - (hadBirthday ? 0 : 1);
+};
 
 /** "2026-11" -> "November 2026" */
 export const formatMonth = (month: string, style: 'long' | 'short' = 'long'): string => {

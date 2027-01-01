@@ -1,15 +1,20 @@
 import { db, delay, MOCK_MONTHS } from '../mocks';
 import { calculatePayroll, getPeriod, summarisePayroll } from '../utils/payroll';
-import type { DashboardData, Employee, PayrollRecord } from './types';
+import type { DashboardData, Employee, PayrollRecord, PayslipInput } from './types';
 
 // TODO(api): `GET /payroll?month=yyyy-mm` and `GET /dashboard?month=yyyy-mm`.
 
 const hasJoinedBy = (e: Employee, month: string) => !e.dateJoined || e.dateJoined <= getPeriod(month).periodEnd;
 
+const findPayslip = (employeeId: number, month: string) => db.payslips.find((p) => p.employeeId === employeeId && p.month === month);
+
+const computeOne = (employee: Employee, month: string) =>
+  calculatePayroll(employee, db.entries, month, findPayslip(employee.id, month));
+
 const compute = (month: string): PayrollRecord[] => {
   return db.employees
     .filter((e) => e.status === 'ACTIVE' && hasJoinedBy(e, month))
-    .map((employee) => calculatePayroll(employee, db.entries, month));
+    .map((employee) => computeOne(employee, month));
 };
 
 export const payrollService = {
@@ -21,11 +26,22 @@ export const payrollService = {
     return delay(compute(month));
   },
 
+  /** What HR entered the last time this payslip was generated, or null. */
+  async getPayslip(employeeId: number, month: string): Promise<PayslipInput | null> {
+    return delay(findPayslip(employeeId, month) ?? null, 200);
+  },
+
+  /** Stores the payslip so reports and the staff member's own payslips show the same figures. */
+  async savePayslip(input: PayslipInput): Promise<void> {
+    db.payslips = [...db.payslips.filter((p) => p.employeeId !== input.employeeId || p.month !== input.month), input];
+    return delay(undefined);
+  },
+
   async getStaffHistory(employeeId: number): Promise<PayrollRecord[]> {
     const employee = db.employees.find((e) => e.id === employeeId);
     if (!employee) return delay([]);
     return delay(
-      MOCK_MONTHS.filter((month) => hasJoinedBy(employee, month)).map((month) => calculatePayroll(employee, db.entries, month)).reverse(),
+      MOCK_MONTHS.filter((month) => hasJoinedBy(employee, month)).map((month) => computeOne(employee, month)).reverse(),
     );
   },
 

@@ -1,5 +1,5 @@
 import type { InputEvent, ReactNode } from 'react';
-import { DateInput, DateTimePicker, MonthPickerInput, type CalendarLevel } from '@mantine/dates';
+import { DateInput, MonthPickerInput, type CalendarLevel } from '@mantine/dates';
 import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import { Icon } from './Icon';
@@ -79,47 +79,23 @@ export function DateField({ value, onChange, label, min, max, withinPortal = tru
   );
 }
 
-type DateTimeFieldProps = Pick<DateFieldProps, 'onChange' | 'label' | 'error' | 'className'> & {
-  /** yyyy-mm-dd HH:mm */
-  value?: string;
-};
-
-/** Date and time in one field: calendar with a time box below it. */
-export function DateTimeField({ value, onChange, label, error, className }: DateTimeFieldProps) {
-  return (
-    <DateTimePicker
-      className={className}
-      label={label}
-      aria-label="Date and time"
-      placeholder="Select date and time"
-      value={value || null}
-      onChange={(next) => onChange(next ? next.slice(0, 16) : '')}
-      error={error}
-      valueFormat="DD MMM YYYY, hh:mm A"
-      weekendDays={[0]}
-      highlightToday
-      leftSection={<Icon name="calendar" size={16} />}
-      timePickerProps={{ format: '12h', withDropdown: true, minutesStep: 5, popoverProps: { withinPortal: false } }}
-      popoverProps={{ position: 'bottom-start', shadow: 'lg', radius: 'md' }}
-    />
-  );
-}
-
 interface MonthFieldProps {
   /** yyyy-mm */
   value: string;
   onChange: (value: string) => void;
+  label?: string;
   min?: string;
   max?: string;
   className?: string;
 }
 
 /** Month and year only. */
-export function MonthField({ value, onChange, min, max, className }: MonthFieldProps) {
+export function MonthField({ value, onChange, label, min, max, className }: MonthFieldProps) {
   return (
     <MonthPickerInput
       className={className}
-      aria-label="Month"
+      label={label}
+      aria-label={label ?? 'Month'}
       value={`${value}-01`}
       onChange={(next) => next && onChange(next.slice(0, 7))}
       valueFormat="MMMM YYYY"

@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { ActionIcon, Button, Drawer, NumberInput, TextInput } from '@mantine/core';
-import { useQueryClient } from '@tanstack/react-query';
 import { Icon } from '../../../../components/common';
-import { toast } from '../../../../hooks';
+import { toast, useSavePayrollRules } from '../../../../hooks';
 import { DEFAULT_PAYROLL_RULES, usePayrollRules, type MbmfBand } from '../../../../utils/payrollRules';
 
 interface Row {
@@ -25,9 +24,9 @@ const amountError = (row: Row) => (row.amount === '' ? 'Enter an amount' : null)
 
 /** Mounted each time the drawer opens, so it always starts from the saved bands. */
 function MbmfForm({ onClose }: { onClose: () => void }) {
-  const qc = useQueryClient();
-  const { rules, save } = usePayrollRules();
-  const [rows, setRows] = useState<Row[]>(() => toRows(rules.mbmfBands));
+  const bands = usePayrollRules((s) => s.rules.mbmfBands);
+  const saveRules = useSavePayrollRules();
+  const [rows, setRows] = useState<Row[]>(() => toRows(bands));
   const [showErrors, setShowErrors] = useState(false);
 
   const patch = (key: number, change: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...change } : r)));
@@ -39,12 +38,9 @@ function MbmfForm({ onClose }: { onClose: () => void }) {
       setShowErrors(true);
       return;
     }
-    save({
-      ...rules,
+    saveRules({
       mbmfBands: rows.map((r, i) => ({ upTo: i === rows.length - 1 ? null : Number(r.upTo), amount: Number(r.amount) })),
     });
-    qc.invalidateQueries({ queryKey: ['payroll'] });
-    qc.invalidateQueries({ queryKey: ['dashboard'] });
     toast.success('MBMF updated', 'Payroll has been recalculated.');
     onClose();
   };

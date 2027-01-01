@@ -13,6 +13,8 @@ export interface AuthUser {
   employeeId: number | null;
 }
 
+export type Citizenship = 'SINGAPORE_RESIDENT' | 'PR' | 'FOREIGNER';
+
 export type EmployeeStatus = 'ACTIVE' | 'INACTIVE';
 
 export interface Allowances {
@@ -30,6 +32,7 @@ export interface Employee {
   name: string;
   dob: string | null;
   designation: string;
+  citizenship: Citizenship;
   dateJoined: string | null;
   basicPay: number;
   allowances: Allowances;
@@ -65,8 +68,6 @@ interface EntryBase {
 export interface OvertimeEntry extends EntryBase {
   type: 'OVERTIME';
   category: OvertimeCategory;
-  /** Start time, HH:mm (24-hour) */
-  time: string;
   hours: number;
 }
 
@@ -80,7 +81,7 @@ export type PayrollEntry = OvertimeEntry | UnpaidLeaveEntry;
 
 export interface OvertimeEntryInput {
   employeeId: number;
-  rows: { date: string; time: string; category: OvertimeCategory; hours: number }[];
+  rows: { date: string; category: OvertimeCategory; hours: number }[];
   remarks?: string;
 }
 
@@ -91,7 +92,7 @@ export interface UnpaidLeaveEntryInput {
 }
 
 export type EntryUpdateInput = { employeeId: number; date: string; remarks?: string } & (
-  | { type: 'OVERTIME'; category: OvertimeCategory; time: string; hours: number }
+  | { type: 'OVERTIME'; category: OvertimeCategory; hours: number }
   | { type: 'UNPAID_LEAVE'; days: number }
 );
 
@@ -107,6 +108,22 @@ export interface EntryFilters {
 /* -------------------------------------------------------------------------- */
 /* Payroll                                                                    */
 /* -------------------------------------------------------------------------- */
+
+/** Extra pay added on a payslip, e.g. a bonus. Part of gross pay. */
+export interface AdditionalPayment {
+  name: string;
+  amount: number;
+}
+
+/** What HR enters when generating a payslip. */
+export interface PayslipInput {
+  employeeId: number;
+  /** yyyy-mm */
+  month: string;
+  /** yyyy-mm-dd */
+  paymentDate: string;
+  additionalPayments: AdditionalPayment[];
+}
 
 export interface PayrollRecord {
   employeeId: number;
@@ -140,6 +157,9 @@ export interface PayrollRecord {
   unpaidLeaveDays: number;
   unpaidLeaveDates: string[];
   lossOfPay: number;
+
+  additionalPayments: AdditionalPayment[];
+  totalAdditional: number;
 
   grossPay: number;
   employeeCpf: number;

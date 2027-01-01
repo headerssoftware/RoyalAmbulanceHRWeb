@@ -5,11 +5,12 @@ import type {
   PayrollEntry,
   PayrollRecord,
   PayrollSummary,
+  PayslipInput,
 } from '../services/types';
 import { round2 } from './format';
-import { getRules } from './payrollRules';
+import { getRules, type FormulaKey } from './payrollRules';
 
-// Every figure below comes from the editable rules (Master Data > Overtime Calculation).
+// Every figure below comes from the editable rules (Master Data > Tax Compliance).
 export const OT_CATEGORY_LABEL: Record<OvertimeCategory, string> = {
   NORMAL: 'Normal day OT',
   REST_DAY: 'Rest day OT',
@@ -17,28 +18,18 @@ export const OT_CATEGORY_LABEL: Record<OvertimeCategory, string> = {
   PUBLIC_HOLIDAY: 'Public holiday',
 };
 
-/** (12 x basic) / (weeks x hours) x multiplier */
-export const getHourlyOtRate = (basicPay: number): number => {
-  const r = getRules();
-  return round2(((basicPay * 12) / (r.weeksPerYear * r.hoursPerWeek)) * r.normalOtMultiplier);
+const applyFormula = (key: FormulaKey, basicPay: number): number => {
+  const f = getRules().formulas[key];
+  return round2(((basicPay * f.months) / (f.weeks * f.divisor)) * f.multiplier);
 };
 
-const exactDailyRate = (basicPay: number) => {
-  const r = getRules();
-  return (basicPay * 12) / (r.weeksPerYear * r.daysPerWeek);
-};
+export const getHourlyOtRate = (basicPay: number) => applyFormula('normalOt', basicPay);
 
-/** (12 x basic) / (weeks x days): one day's pay */
-export const getDailyRate = (basicPay: number): number => round2(exactDailyRate(basicPay));
+export const getRestDayPay = (basicPay: number, fullDay: boolean) => applyFormula(fullDay ? 'fullRestDay' : 'halfRestDay', basicPay);
 
-export const getRestDayPay = (basicPay: number, fullDay: boolean): number =>
-  round2(exactDailyRate(basicPay) * (fullDay ? getRules().fullDayMultiplier : 1));
+export const getPublicHolidayPay = (basicPay: number) => applyFormula('publicHoliday', basicPay);
 
-export const getPublicHolidayPay = (basicPay: number): number =>
-  round2(exactDailyRate(basicPay) * getRules().publicHolidayMultiplier);
-
-/** Work on an off day is paid at the day rate. */
-export const getOffDayPay = getDailyRate;
+export const getOffDayPay = (basicPay: number) => applyFormula('offDay', basicPay);
 
 /** Fixed MBMF amount for the band the month's total wages fall into. */
 export const getMbmfDeduction = (wages: number): number => {
@@ -78,6 +69,10 @@ export const countPayableDays = (month: string): number => {
   return days;
 };
 
+/** Pay lost for each day of unpaid leave in the month (not rounded). */
+export const getLeaveDayDeduction = (employee: Employee, month: string): number =>
+  (employee.basicPay + sumAllowances(employee.allowances)) / countPayableDays(month);
+
 export const getPeriod = (month: string) => {
   const [y, m] = month.split('-').map(Number);
   const last = new Date(y, m, 0).getDate();
@@ -94,6 +89,7 @@ export const calculatePayroll = (
   employee: Employee,
   entries: PayrollEntry[],
   month: string,
+  payslip?: Pick<PayslipInput, 'paymentDate' | 'additionalPayments'>,
 ): PayrollRecord => {
   const mine = entries.filter(
     (entry) => entry.employeeId === employee.id && entry.date.startsWith(month),
@@ -135,12 +131,13 @@ export const calculatePayroll = (
   }
 
   const totalAllowances = sumAllowances(employee.allowances);
-  const lossOfPay = round2(
-    ((employee.basicPay + totalAllowances) / countPayableDays(month)) * unpaidLeaveDays,
-  );
+  const lossOfPay = round2(getLeaveDayDeduction(employee, month) * unpaidLeaveDays);
   const totalOtPay = round2(normalOtPay + restDayPay + sundayPay + phPay);
-  const grossPay = round2(employee.basicPay + totalAllowances + totalOtPay - lossOfPay);
+  const additionalPayments = payslip?.additionalPayments ?? [];
+  const totalAdditional = round2(additionalPayments.reduce((s, p) => s + p.amount, 0));
+  const grossPay = round2(employee.basicPay + totalAllowances + totalOtPay + totalAdditional - lossOfPay);
 
+  // CPF and MBMF are both worked out from gross pay
   const cpfBase = Math.max(grossPay, 0);
   const employeeCpf = employee.cpfApplicable ? round2((cpfBase * getRules().employeeCpfPercent) / 100) : 0;
   const employerCpf = employee.cpfApplicable ? round2((cpfBase * getRules().employerCpfPercent) / 100) : 0;
@@ -154,6 +151,7 @@ export const calculatePayroll = (
     designation: employee.designation,
     month,
     ...getPeriod(month),
+    ...(payslip && { paymentDate: payslip.paymentDate }),
     basicPay: employee.basicPay,
     allowances: employee.allowances,
     totalAllowances,
@@ -172,6 +170,8 @@ export const calculatePayroll = (
     unpaidLeaveDays,
     unpaidLeaveDates: unpaidLeaveDates.sort(),
     lossOfPay,
+    additionalPayments,
+    totalAdditional,
     grossPay,
     employeeCpf,
     employerCpf,

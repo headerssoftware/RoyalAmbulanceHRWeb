@@ -26,6 +26,7 @@ const exportColumns: ExportColumn<PayrollRecord>[] = [
   { header: 'Basic', value: (r) => formatCurrency(r.basicPay) },
   { header: 'Allowances', value: (r) => formatCurrency(r.totalAllowances) },
   { header: 'Overtime', value: (r) => formatCurrency(r.totalOtPay) },
+  { header: 'Additional', value: (r) => formatCurrency(r.totalAdditional) },
   { header: 'Unpaid Leave', value: (r) => formatCurrency(r.lossOfPay) },
   { header: 'Gross', value: (r) => formatCurrency(r.grossPay) },
   { header: 'Deductions', value: (r) => formatCurrency(r.totalDeductions) },
@@ -67,6 +68,7 @@ export default function PayrollReportPage() {
       { id: 'basic', header: 'Basic', accessorFn: (r) => r.basicPay, cell: ({ row }) => money(row.original.basicPay), meta: { align: 'right' } },
       { id: 'allow', header: 'Allowances', accessorFn: (r) => r.totalAllowances, cell: ({ row }) => money(row.original.totalAllowances), meta: { align: 'right' } },
       { id: 'ot', header: 'Overtime', accessorFn: (r) => r.totalOtPay, cell: ({ row }) => money(row.original.totalOtPay), meta: { align: 'right' } },
+      { id: 'additional', header: 'Additional', accessorFn: (r) => r.totalAdditional, cell: ({ row }) => money(row.original.totalAdditional), meta: { align: 'right' } },
       {
         id: 'lop',
         header: 'Unpaid leave',
@@ -133,6 +135,7 @@ export default function PayrollReportPage() {
           }
         />
         <DataTable
+          id="payroll-report"
           data={rows}
           columns={columns}
           loading={isLoading}

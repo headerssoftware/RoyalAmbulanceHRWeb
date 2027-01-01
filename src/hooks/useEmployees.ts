@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { employeeService, type EmployeeInput } from '../services';
+import { authService, employeeService, type Employee, type EmployeeInput } from '../services';
 import { toast } from './useToast';
 
 export const employeeKeys = { all: ['employees'] as const };
@@ -37,3 +37,10 @@ export const useDeleteEmployee = () => {
     onError: () => toast.error('Something went wrong', 'Could not delete the employee.'),
   });
 };
+
+export const useResetPassword = () =>
+  useMutation({
+    mutationFn: (employee: Employee) => authService.resetPassword(employee.staffId),
+    onSuccess: (password, employee) => toast.success('Password reset', `New password for ${employee.name}: ${password}`),
+    onError: () => toast.error('Something went wrong', 'Could not reset the password. Please try again.'),
+  });

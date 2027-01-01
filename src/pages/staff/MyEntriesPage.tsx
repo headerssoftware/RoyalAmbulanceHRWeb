@@ -3,19 +3,21 @@ import { Select } from '@mantine/core';
 import { DataTable, DateField, TableToolbar, type AppColumnDef } from '../../components/common';
 import { useAuth, useEntries, usePayrollDateRange } from '../../hooks';
 import type { EntryType, PayrollEntry } from '../../services';
-import { describeEntry, entryDateTime, entryQuantity, entrySortKey } from '../../utils/entries';
+import { describeEntry, entryQuantity } from '../../utils/entries';
 import type { ExportColumn } from '../../utils/export';
-import { formatDate } from '../../utils/format';
+import { formatDate, formatLogTime } from '../../utils/format';
 
 const exportColumns: ExportColumn<PayrollEntry>[] = [
-  { header: 'Date & Time', value: entryDateTime },
+  { header: 'Log Time', value: (e) => formatLogTime(e.createdAt) },
+  { header: 'Date', value: (e) => formatDate(e.date) },
   { header: 'Type', value: describeEntry },
   { header: 'Hours / Days', value: entryQuantity },
   { header: 'Remarks', value: (e) => e.remarks ?? '' },
 ];
 
 const columns: AppColumnDef<PayrollEntry>[] = [
-  { id: 'date', header: 'Date & Time', accessorFn: entrySortKey, cell: ({ row }) => entryDateTime(row.original) },
+  { id: 'log', header: 'Log Time', accessorFn: (e) => e.createdAt, cell: ({ row }) => formatLogTime(row.original.createdAt) },
+  { id: 'date', header: 'Date', accessorFn: (e) => e.date, cell: ({ row }) => formatDate(row.original.date) },
   { id: 'type', header: 'Type', accessorFn: describeEntry },
   {
     id: 'qty',
@@ -43,9 +45,9 @@ export default function MyEntriesPage() {
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const sorted = [...data].sort((a, b) => entrySortKey(b).localeCompare(entrySortKey(a)));
+    const sorted = [...data].sort((a, b) => b.date.localeCompare(a.date));
     if (!q) return sorted;
-    return sorted.filter((e) => [describeEntry(e), entryDateTime(e), e.remarks].join(' ').toLowerCase().includes(q));
+    return sorted.filter((e) => [describeEntry(e), formatDate(e.date), e.remarks].join(' ').toLowerCase().includes(q));
   }, [data, search]);
 
   return (
@@ -83,6 +85,7 @@ export default function MyEntriesPage() {
         }
       />
       <DataTable
+        id="my-entries"
         data={rows}
         columns={columns}
         loading={isLoading}
@@ -93,7 +96,7 @@ export default function MyEntriesPage() {
           <div className="flex items-start justify-between gap-3 text-sm">
             <div className="min-w-0">
               <p className="font-semibold text-slate-900">{describeEntry(e)}</p>
-              <p className="text-xs text-slate-500">{[entryDateTime(e), e.remarks].filter(Boolean).join(' · ')}</p>
+              <p className="text-xs text-slate-500">{[formatDate(e.date), e.remarks].filter(Boolean).join(' · ')}</p>
             </div>
             <span className="tabular shrink-0 font-semibold text-slate-900">{entryQuantity(e)}</span>
           </div>

@@ -10,7 +10,8 @@ const DashboardPage = lazy(() => import('../pages/dashboard/DashboardPage'));
 const PayrollEntryPage = lazy(() => import('../pages/payroll-entry/PayrollEntryPage'));
 const PayrollReportPage = lazy(() => import('../pages/payroll-report/PayrollReportPage'));
 const EmployeesPage = lazy(() => import('../pages/master-data/employees/EmployeesPage'));
-const OvertimeCalculationPage = lazy(() => import('../pages/master-data/overtime-calculation/OvertimeCalculationPage'));
+const TaxCompliancePage = lazy(() => import('../pages/master-data/tax-compliance/TaxCompliancePage'));
+const PayslipPage = lazy(() => import('../pages/payslip/PayslipPage'));
 const MyEntriesPage = lazy(() => import('../pages/staff/MyEntriesPage'));
 const MyPayslipsPage = lazy(() => import('../pages/staff/MyPayslipsPage'));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage'));
@@ -25,11 +26,12 @@ const router = createBrowserRouter([
         children: [
           { path: paths.dashboard, element: <DashboardPage /> },
           { path: paths.entries, element: <PayrollEntryPage /> },
+          { path: paths.payslip, element: <PayslipPage /> },
           { path: '/payroll-report', element: <Navigate to={paths.reportStaffwise} replace /> },
           { path: paths.reportStaffwise, element: <PayrollReportPage /> },
           { path: '/master-data', element: <Navigate to={paths.employees} replace /> },
           { path: paths.employees, element: <EmployeesPage /> },
-          { path: paths.overtimeCalc, element: <OvertimeCalculationPage /> },
+          { path: paths.taxCompliance, element: <TaxCompliancePage /> },
         ],
       },
       {

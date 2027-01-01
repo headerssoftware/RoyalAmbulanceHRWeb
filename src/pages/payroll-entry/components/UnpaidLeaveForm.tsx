@@ -5,7 +5,7 @@ import { DateField, Icon } from '../../../components/common';
 import { useCreateUnpaidLeave, useEmployees, useUpdateEntry } from '../../../hooks';
 import type { Employee, UnpaidLeaveEntry } from '../../../services';
 import { formatCurrency, toISODate } from '../../../utils/format';
-import { countPayableDays, sumAllowances } from '../../../utils/payroll';
+import { getLeaveDayDeduction } from '../../../utils/payroll';
 import { StaffPickerFields } from './StaffPickerFields';
 
 interface Row {
@@ -49,7 +49,7 @@ export function UnpaidLeaveForm({ entry, onDone }: Props) {
 
   const deductionFor = (row: Row) => {
     if (!employee || !row.date) return 0;
-    return (employee.basicPay + sumAllowances(employee.allowances)) / countPayableDays(row.date.slice(0, 7));
+    return getLeaveDayDeduction(employee, row.date.slice(0, 7));
   };
   const total = form.values.rows.reduce((s, r) => s + deductionFor(r), 0);
 

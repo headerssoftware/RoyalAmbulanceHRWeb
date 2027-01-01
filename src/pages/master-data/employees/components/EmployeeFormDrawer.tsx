@@ -1,19 +1,23 @@
 import { useEffect } from 'react';
-import { Button, Drawer, NativeSelect, NumberInput, Switch, TextInput } from '@mantine/core';
+import { Button, Drawer, NativeSelect, NumberInput, Select, Switch, TextInput } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { DateField } from '../../../../components/common';
 import { useSaveEmployee } from '../../../../hooks';
-import type { Employee, EmployeeInput } from '../../../../services';
+import type { Citizenship, Employee, EmployeeInput } from '../../../../services';
 import { formatCurrency } from '../../../../utils/format';
-import { getHourlyOtRate, getDailyRate, getOffDayPay, getRestDayPay } from '../../../../utils/payroll';
+import { getHourlyOtRate, getOffDayPay, getPublicHolidayPay, getRestDayPay } from '../../../../utils/payroll';
 import { getRules } from '../../../../utils/payrollRules';
 import { DesignationField } from './DesignationField';
+import { CITIZENSHIP_LABEL } from './employeeLabels';
+
+const citizenshipOptions = Object.entries(CITIZENSHIP_LABEL).map(([value, label]) => ({ value, label }));
 
 type FormValues = {
   staffId: string;
   name: string;
   dob: string;
   designation: string;
+  citizenship: Citizenship | null;
   dateJoined: string;
   basicPay: number | string;
   transport: number | string;
@@ -27,12 +31,12 @@ type FormValues = {
 };
 
 const empty: FormValues = {
-  staffId: '', name: '', dob: '', designation: '', dateJoined: '', basicPay: '',
+  staffId: '', name: '', dob: '', designation: '', citizenship: null, dateJoined: '', basicPay: '',
   transport: 0, emt: 0, driving: 0, data: 0, misc: 0, mbmfApplicable: false, cpfApplicable: true, status: 'ACTIVE',
 };
 
 const toValues = (e: Employee): FormValues => ({
-  staffId: e.staffId, name: e.name, dob: e.dob ?? '', designation: e.designation, dateJoined: e.dateJoined ?? '',
+  staffId: e.staffId, name: e.name, dob: e.dob ?? '', designation: e.designation, citizenship: e.citizenship, dateJoined: e.dateJoined ?? '',
   basicPay: e.basicPay, ...e.allowances, mbmfApplicable: e.mbmfApplicable, cpfApplicable: e.cpfApplicable, status: e.status,
 });
 
@@ -55,6 +59,7 @@ export function EmployeeFormDrawer({ opened, employee, existing, onClose }: Prop
       },
       name: (v) => (v.trim().length >= 2 ? null : 'Name is required'),
       designation: (v) => (v.trim() ? null : 'Designation is required'),
+      citizenship: (v) => (v ? null : 'Citizenship is required'),
       basicPay: (v) => (Number(v) > 0 ? null : 'Enter a basic pay greater than 0'),
     },
   });
@@ -76,6 +81,7 @@ export function EmployeeFormDrawer({ opened, employee, existing, onClose }: Prop
       name: v.name.trim(),
       dob: v.dob || null,
       designation: v.designation.trim(),
+      citizenship: v.citizenship as Citizenship,
       dateJoined: v.dateJoined || null,
       basicPay: Number(v.basicPay),
       allowances: { transport: Number(v.transport) || 0, emt: Number(v.emt) || 0, driving: Number(v.driving) || 0, data: Number(v.data) || 0, misc: Number(v.misc) || 0 },
@@ -99,6 +105,20 @@ export function EmployeeFormDrawer({ opened, employee, existing, onClose }: Prop
           <TextInput label="Full name" withAsterisk {...form.getInputProps('name')} />
           <DateField label="Date of birth" clearable defaultLevel="decade" {...form.getInputProps('dob')} />
           <DateField label="Date joined" clearable {...form.getInputProps('dateJoined')} />
+          <Select
+            className="sm:col-span-2"
+            label="Citizenship"
+            withAsterisk
+            placeholder="Select citizenship"
+            allowDeselect={false}
+            data={citizenshipOptions}
+            {...form.getInputProps('citizenship')}
+            onChange={(v) => {
+              // CPF is only for residents and PRs
+              form.setValues({ citizenship: v as Citizenship, cpfApplicable: v !== 'FOREIGNER' });
+              form.clearFieldError('citizenship');
+            }}
+          />
           <DesignationField
             className="sm:col-span-2"
             value={form.values.designation}
@@ -118,8 +138,8 @@ export function EmployeeFormDrawer({ opened, employee, existing, onClose }: Prop
           <div className="col-span-full grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 text-sm sm:grid-cols-5">
             {[
               ['OT rate / hr', getHourlyOtRate(basic)],
-              ['Day rate', getDailyRate(basic)],
-              ['Off day', getOffDayPay(basic)],
+              ['Public holiday', getPublicHolidayPay(basic)],
+              ['OFF Day', getOffDayPay(basic)],
               ['Half rest day', getRestDayPay(basic, false)],
               ['Full rest day', getRestDayPay(basic, true)],
             ].map(([k, v]) => (
@@ -136,7 +156,8 @@ export function EmployeeFormDrawer({ opened, employee, existing, onClose }: Prop
           <NativeSelect label="Employment status" data={[{ value: 'ACTIVE', label: 'Active' }, { value: 'INACTIVE', label: 'Inactive' }]} {...form.getInputProps('status')} />
           <Switch
             label="CPF applicable"
-            description={`Employee ${getRules().employeeCpfPercent}% · Employer ${getRules().employerCpfPercent}% — for Singapore citizens / PR`}
+            description={`Employee ${getRules().employeeCpfPercent}% · Employer ${getRules().employerCpfPercent}% of gross pay`}
+            disabled={form.values.citizenship === 'FOREIGNER'}
             {...form.getInputProps('cpfApplicable', { type: 'checkbox' })}
           />
           <Switch

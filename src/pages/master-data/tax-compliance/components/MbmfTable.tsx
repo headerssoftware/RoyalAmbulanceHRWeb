@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Button } from '@mantine/core';
-import { Icon } from '../../../../components/common';
+import { DataTable, Icon, type AppColumnDef } from '../../../../components/common';
 import { formatCurrency } from '../../../../utils/format';
 import { usePayrollRules, type MbmfBand } from '../../../../utils/payrollRules';
 import { MbmfDrawer } from './MbmfDrawer';
@@ -14,10 +14,19 @@ const rangeLabel = (bands: MbmfBand[], i: number) => {
   return upTo === null ? `Above ${whole(from)}` : `Above ${whole(from)} to ${whole(upTo)}`;
 };
 
-const cell = 'border-b border-slate-200 px-3 py-1.5';
+interface BandRow {
+  range: string;
+  amount: number;
+}
+
+const columns: AppColumnDef<BandRow>[] = [
+  { id: 'range', header: 'Monthly total wages', enableSorting: false, accessorFn: (r) => r.range },
+  { id: 'amount', header: 'Monthly deduction', enableSorting: false, accessorFn: (r) => r.amount, cell: ({ row }) => <b>{formatCurrency(row.original.amount)}</b>, meta: { align: 'right' } },
+];
 
 export function MbmfTable() {
   const bands = usePayrollRules((s) => s.rules.mbmfBands);
+  const rows = useMemo(() => bands.map((band, i) => ({ range: rangeLabel(bands, i), amount: band.amount })), [bands]);
   const [editing, setEditing] = useState(false);
 
   return (
@@ -28,23 +37,8 @@ export function MbmfTable() {
           Edit MBMF
         </Button>
       </header>
-      <table className="w-full border-separate border-spacing-0 text-sm">
-        <thead className="bg-slate-100 text-slate-700">
-          <tr>
-            <th scope="col" className={`${cell} border-r text-left font-semibold`}>Monthly total wages</th>
-            <th scope="col" className={`${cell} text-right font-semibold`}>Monthly deduction</th>
-          </tr>
-        </thead>
-        <tbody>
-          {bands.map((band, i) => (
-            <tr key={band.upTo ?? 'top'} className="hover:bg-slate-50">
-              <td className={`${cell} border-r text-slate-800`}>{rangeLabel(bands, i)}</td>
-              <td className={`${cell} tabular text-right font-semibold text-slate-900`}>{formatCurrency(band.amount)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="px-3 py-2 text-xs text-slate-500">Applies to employees with “MBMF applicable” switched on in Employees List.</p>
+      <DataTable id="mbmf" data={rows} columns={columns} getRowId={(r) => r.range} />
+      <p className="border-t border-slate-200 px-3 py-2 text-xs text-slate-500">Applies to employees with “MBMF applicable” switched on in the Employee List.</p>
       <MbmfDrawer opened={editing} onClose={() => setEditing(false)} />
     </section>
   );

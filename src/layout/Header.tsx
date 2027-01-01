@@ -1,14 +1,23 @@
+import { useState } from 'react';
 import { Menu } from '@mantine/core';
 import { useLocation, useNavigate } from 'react-router';
-import { Icon, StaffAvatar } from '../components/common';
-import { useAuth } from '../hooks';
+import { Icon, PasswordModal, StaffAvatar } from '../components/common';
+import { toast, useAuth } from '../hooks';
 import { paths } from '../routes/paths';
+import { authService } from '../services';
 import { getPageTitle } from './navConfig';
 
 export function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const [changingPassword, setChangingPassword] = useState(false);
+
+  const changePassword = async (password: string, current: string) => {
+    const changed = await authService.changePassword(user?.username ?? '', current, password);
+    if (changed) toast.success('Password changed', 'Use the new password the next time you sign in.');
+    return changed;
+  };
 
   return (
     <header className="no-print sticky top-0 z-30 flex h-[var(--header-h)] items-center gap-2 border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur md:px-7">
@@ -36,6 +45,9 @@ export function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
               <p className="truncate text-xs text-slate-500">{user?.role === 'staff' ? `Staff ID ${user.username}` : user?.username}</p>
             </div>
             <Menu.Divider />
+            <Menu.Item leftSection={<Icon name="lock" size={16} />} onClick={() => setChangingPassword(true)}>
+              Change password
+            </Menu.Item>
             <Menu.Item
               color="red"
               leftSection={<Icon name="logout" size={16} />}
@@ -49,6 +61,12 @@ export function Header({ onOpenMenu }: { onOpenMenu: () => void }) {
           </Menu.Dropdown>
         </Menu>
       </div>
+
+      <PasswordModal
+        opened={changingPassword}
+        onSubmit={changePassword}
+        onClose={() => setChangingPassword(false)}
+      />
     </header>
   );
 }
